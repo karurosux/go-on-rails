@@ -45,6 +45,8 @@ gor g job <name> [--every 1h] [--cron "0 9 * * *"] [--live] [--force]
 gor g realtime                # SSE + Postgres NOTIFY; React hooks
 gor g mailer <name>           # SMTP email + Mailpit dev catcher
 gor g uploads                 # disk storage + upload control for `file` fields
+gor g design swiss            # design pack: theme tokens + styled kit (no native controls)
+gor g layout tabs|dashboard   # app shell for the signed-in area (needs design + auth)
 ```
 
 Dependencies between generators: `--protected` needs `g auth` first;

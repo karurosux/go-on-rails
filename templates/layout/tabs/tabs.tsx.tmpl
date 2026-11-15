@@ -1,0 +1,405 @@
+// The tab engine. Every signed-in view lives in a tab; a tab TYPE says how
+// a pathname classifies, whether the launcher grid offers it (`menu`), and
+// how tabs of it are deduped (`canonical` — one tab per canonical key).
+//
+// The engine is router-synced: the active tab IS the current route. On
+// every location change the path classifies to a type + canonical key; an
+// existing tab with that key is focused and updated, anything else spawns
+// a new tab. So a plain <Link> to a space profile opens a tab, as asked —
+// pages need no tab-awareness beyond optionally naming their tab via
+// useTabTitle.
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useLocation, useNavigate } from "react-router";
+import { Box, LayoutDashboard, type LucideIcon } from "lucide-react";
+
+export interface TabType {
+  key: string;
+  label: string;
+  icon: LucideIcon;
+  /** Offered in the launcher grid. Hidden types only open by navigation. */
+  menu: boolean;
+  /** Where the launcher opens it (menu types only). */
+  path?: string;
+  match: (pathname: string) => boolean;
+  /** One tab per canonical key; defaults to the type key (singleton). */
+  canonical?: (pathname: string) => string;
+  /** Multi-instance: navigation spawns a fresh tab instead of focusing an
+   * existing one (unless the ACTIVE tab is already of this kind, which it
+   * then reuses). Also unlocks Duplicate in the tab menu. */
+  multi?: boolean | ((pathname: string) => boolean);
+}
+
+export const TAB_TYPES: TabType[] = [
+  {
+    key: "dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    menu: true,
+    path: "/dashboard",
+    match: (p) => p === "/dashboard",
+  },
+  // gor:tab-types
+];
+
+/** Anything unmatched (generated CRUD pages…) becomes its own tab per path. */
+const FALLBACK: TabType = {
+  key: "page",
+  label: "Page",
+  icon: Box,
+  menu: false,
+  match: () => true,
+  canonical: (p) => p,
+};
+
+export function classify(pathname: string): TabType {
+  return TAB_TYPES.find((t) => t.match(pathname)) ?? FALLBACK;
+}
+
+export function isMultiType(type: TabType, pathname: string): boolean {
+  return typeof type.multi === "function" ? type.multi(pathname) : !!type.multi;
+}
+
+export interface Tab {
+  id: string;
+  typeKey: string;
+  canonical: string;
+  /** Full path incl. query — what activating the tab navigates to. */
+  path: string;
+  title: string;
+  /** Pinned tabs sort first and lose their ✕ (closable via the menu). */
+  pinned?: boolean;
+  /** Renamed by hand: pages' useTabTitle no longer overrides it. */
+  renamed?: boolean;
+}
+
+interface TabsState {
+  tabs: Tab[];
+  activeId: string | null;
+}
+
+interface TabsContextValue extends TabsState {
+  activate: (id: string) => void;
+  close: (id: string) => void;
+  closeOthers: (id: string) => void;
+  closeAll: () => void;
+  reorder: (dragId: string, overId: string) => void;
+  duplicate: (id: string) => void;
+  open: (path: string) => void;
+  /** Like open, but a multi-instance type ALWAYS spawns a fresh tab, even
+   * when the active tab is already of that kind (the launcher uses this). */
+  openNew: (path: string) => void;
+  setTitle: (canonical: string, title: string) => void;
+  rename: (id: string, title: string) => void;
+  togglePin: (id: string) => void;
+}
+
+const TabsContext = createContext<TabsContextValue | null>(null);
+
+/** Each mounted tab pane provides its identity, so hooks inside a
+ * BACKGROUND pane (they stay mounted) address their own tab, never the
+ * active one — and can tell whether they are the visible pane. */
+export const TabPaneContext = createContext<{ canonical: string; active: boolean } | null>(null);
+
+/** Whether this pane is the visible one (true outside the tab shell). */
+export function usePaneActive(): boolean {
+  const pane = useContext(TabPaneContext);
+  return pane ? pane.active : true;
+}
+
+const STORE_KEY = "gortex.tabs.v1";
+
+function loadState(): TabsState {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as TabsState;
+      if (Array.isArray(parsed.tabs)) {
+        // Tabs saved before a type went multi-instance carry the singleton
+        // key; stamp them with their instance id so they join the scheme.
+        const tabs = parsed.tabs.map((t) => {
+          const pathname = t.path.split("?")[0];
+          const type = classify(pathname);
+          if (isMultiType(type, pathname) && !t.canonical.includes("#")) {
+            return { ...t, canonical: `${t.canonical}#${t.id}` };
+          }
+          return t;
+        });
+        return { tabs, activeId: parsed.activeId };
+      }
+    }
+  } catch {
+    // per-viewer convenience only
+  }
+  return { tabs: [], activeId: null };
+}
+
+function defaultTitle(type: TabType, pathname: string): string {
+  if (type.key === "page") {
+    const seg = pathname.split("/").filter(Boolean)[0] ?? "Page";
+    return seg.replace(/[_-]/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+  }
+  return type.label;
+}
+
+export function TabsProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<TabsState>(loadState);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  // Deliberate tab switches (activate/close/duplicate) name their target,
+  // so classification focuses exactly that tab — vital for multi-instance
+  // types, where two tabs can share one path.
+  const pendingRef = useRef<string | null>(null);
+  // Set by openNew: the next classification must spawn, never reuse.
+  const forceNewRef = useRef(false);
+
+  // Classify every location into a tab: focus + refresh, or spawn.
+  useEffect(() => {
+    const type = classify(location.pathname);
+    const base = type.canonical?.(location.pathname) ?? type.key;
+    const multi = isMultiType(type, location.pathname);
+    const path = location.pathname + location.search;
+    const pending = pendingRef.current;
+    pendingRef.current = null;
+    const forceNew = forceNewRef.current;
+    forceNewRef.current = false;
+    setState((s) => {
+      // A named target wins outright.
+      if (pending) {
+        const target = s.tabs.find((t) => t.id === pending);
+        if (target && target.path === path) {
+          return target.id === s.activeId ? s : { ...s, activeId: target.id };
+        }
+      }
+      if (!multi) {
+        const existing = s.tabs.find((t) => t.canonical === base);
+        if (existing) {
+          if (existing.id === s.activeId && existing.path === path) return s;
+          return {
+            activeId: existing.id,
+            tabs: s.tabs.map((t) => (t.id === existing.id ? { ...t, path } : t)),
+          };
+        }
+      } else {
+        // Multi-instance: stay in the active tab when it is already of this
+        // kind; otherwise this navigation means a fresh instance. openNew
+        // skips the reuse and always spawns.
+        const active = s.tabs.find((t) => t.id === s.activeId);
+        if (!forceNew && active && active.typeKey === type.key && active.canonical.startsWith(`${base}#`)) {
+          if (active.path === path) return s;
+          return { ...s, tabs: s.tabs.map((t) => (t.id === active.id ? { ...t, path } : t)) };
+        }
+      }
+      const id = Math.random().toString(36).slice(2, 10);
+      const siblings = multi ? s.tabs.filter((t) => t.canonical.startsWith(`${base}#`)).length : 0;
+      const title = defaultTitle(type, location.pathname);
+      const tab: Tab = {
+        id,
+        typeKey: type.key,
+        canonical: multi ? `${base}#${id}` : base,
+        path,
+        title: siblings > 0 ? `${title} ${siblings + 1}` : title,
+      };
+      return { tabs: [...s.tabs, tab], activeId: tab.id };
+    });
+    // location.key: every navigation re-runs this, even to the same URL —
+    // that is exactly how "open another Search" at /search spawns.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
+
+  // Persist.
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    } catch {
+      // per-viewer convenience only
+    }
+  }, [state]);
+
+  const activate = useCallback(
+    (id: string) => {
+      const tab = stateRef.current.tabs.find((t) => t.id === id);
+      if (!tab) return;
+      pendingRef.current = id;
+      navigate(tab.path);
+    },
+    [navigate],
+  );
+
+  const close = useCallback(
+    (id: string) => {
+      const s = stateRef.current;
+      const idx = s.tabs.findIndex((t) => t.id === id);
+      if (idx === -1) return;
+      const remaining = s.tabs.filter((t) => t.id !== id);
+      if (s.activeId !== id) {
+        setState({ tabs: remaining, activeId: s.activeId });
+        return;
+      }
+      const next = remaining[idx] ?? remaining[idx - 1] ?? null;
+      setState({ tabs: remaining, activeId: next?.id ?? null });
+      pendingRef.current = next?.id ?? null;
+      navigate(next ? next.path : "/dashboard");
+    },
+    [navigate],
+  );
+
+  const closeOthers = useCallback(
+    (id: string) => {
+      const s = stateRef.current;
+      const keep = s.tabs.filter((t) => t.id === id || t.pinned);
+      const target = keep.find((t) => t.id === id);
+      setState({ tabs: keep, activeId: id });
+      if (target && s.activeId !== id) {
+        pendingRef.current = id;
+        navigate(target.path);
+      }
+    },
+    [navigate],
+  );
+
+  // Pinned tabs survive a close-all, like they survive close-others.
+  const closeAll = useCallback(() => {
+    const s = stateRef.current;
+    const keep = s.tabs.filter((t) => t.pinned);
+    const next = keep[0] ?? null;
+    setState({ tabs: keep, activeId: next?.id ?? null });
+    pendingRef.current = next?.id ?? null;
+    navigate(next ? next.path : "/dashboard");
+  }, [navigate]);
+
+  // Move dragId to overId's position. Within its own group only: pinned
+  // tabs reorder among pinned, unpinned among unpinned, so the pinned-first
+  // rendering never fights the stored order.
+  const reorder = useCallback((dragId: string, overId: string) => {
+    setState((s) => {
+      const tabs = [...s.tabs];
+      const from = tabs.findIndex((t) => t.id === dragId);
+      const to = tabs.findIndex((t) => t.id === overId);
+      if (from < 0 || to < 0 || from === to) return s;
+      if (!!tabs[from].pinned !== !!tabs[to].pinned) return s;
+      const [moved] = tabs.splice(from, 1);
+      tabs.splice(to, 0, moved);
+      return { ...s, tabs };
+    });
+  }, []);
+
+  // A second instance of a multi-capable tab, right beside the original.
+  const duplicate = useCallback(
+    (id: string) => {
+      const s = stateRef.current;
+      const src = s.tabs.find((t) => t.id === id);
+      if (!src) return;
+      const pathname = src.path.split("?")[0];
+      const type = classify(pathname);
+      if (!isMultiType(type, pathname)) return;
+      const base = type.canonical?.(pathname) ?? type.key;
+      const newId = Math.random().toString(36).slice(2, 10);
+      const idx = s.tabs.findIndex((t) => t.id === id);
+      const tab: Tab = {
+        id: newId,
+        typeKey: src.typeKey,
+        canonical: `${base}#${newId}`,
+        path: src.path,
+        title: src.title,
+        pinned: false,
+        renamed: src.renamed,
+      };
+      const tabs = [...s.tabs];
+      tabs.splice(idx + 1, 0, tab);
+      setState({ tabs, activeId: newId });
+      pendingRef.current = newId;
+      navigate(tab.path);
+    },
+    [navigate],
+  );
+
+  const open = useCallback((path: string) => navigate(path), [navigate]);
+
+  const openNew = useCallback(
+    (path: string) => {
+      forceNewRef.current = true;
+      navigate(path);
+    },
+    [navigate],
+  );
+
+  const setTitle = useCallback((canonical: string, title: string) => {
+    setState((s) => {
+      const tab = s.tabs.find((t) => t.canonical === canonical);
+      if (!tab || tab.renamed || tab.title === title) return s;
+      return { ...s, tabs: s.tabs.map((t) => (t.canonical === canonical ? { ...t, title } : t)) };
+    });
+  }, []);
+
+  const rename = useCallback((id: string, title: string) => {
+    const trimmed = title.trim();
+    if (!trimmed) return;
+    setState((s) => ({
+      ...s,
+      tabs: s.tabs.map((t) => (t.id === id ? { ...t, title: trimmed, renamed: true } : t)),
+    }));
+  }, []);
+
+  const togglePin = useCallback((id: string) => {
+    setState((s) => ({
+      ...s,
+      tabs: s.tabs.map((t) => (t.id === id ? { ...t, pinned: !t.pinned } : t)),
+    }));
+  }, []);
+
+  return (
+    <TabsContext.Provider
+      value={{
+        ...state,
+        activate,
+        close,
+        closeOthers,
+        closeAll,
+        reorder,
+        duplicate,
+        open,
+        openNew,
+        setTitle,
+        rename,
+        togglePin,
+      }}
+    >
+      {children}
+    </TabsContext.Provider>
+  );
+}
+
+export function useTabs(): TabsContextValue {
+  const ctx = useContext(TabsContext);
+  if (!ctx) throw new Error("useTabs outside TabsProvider");
+  return ctx;
+}
+
+/** Pages name their own tab with this ("Operation Clearwater", an entity's
+ * name…). No-op while `title` is empty/undefined. Resolves the tab through
+ * the pane context, so a background pane titles itself, not the active tab. */
+export function useTabTitle(title: string | undefined) {
+  const ctx = useContext(TabsContext);
+  const pane = useContext(TabPaneContext);
+  const location = useLocation();
+  useEffect(() => {
+    if (!ctx || !title) return;
+    const canonical =
+      pane?.canonical ??
+      (() => {
+        const type = classify(location.pathname);
+        return type.canonical?.(location.pathname) ?? type.key;
+      })();
+    ctx.setTitle(canonical, title);
+  }, [ctx, pane, title, location.pathname]);
+}

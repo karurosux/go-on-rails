@@ -1,0 +1,25 @@
+import type { CSSProperties } from "react";
+
+/**
+ * The app mark: a link-analysis glyph in the app's own grammar — three
+ * square nodes joined by ruled edges, no curvature anywhere. Colors come
+ * from the design system's ramp (see index.css @theme): the anchor node in
+ * navy ink, the second in the action blue (indigo-600), the third in the
+ * sky tint (indigo-300), edges as slate hairlines.
+ */
+export function Logo({ className = "", style }: { className?: string; style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" className={className} style={style}>
+      {/* Edges first, so nodes sit on top of the rules. */}
+      <path
+        d="M24 26 L76 38 M24 26 L40 78 M76 38 L40 78"
+        fill="none"
+        stroke="#94a3b8"
+        strokeWidth="3"
+      />
+      <rect x="10" y="12" width="28" height="28" fill="#0c255c" />
+      <rect x="62" y="24" width="28" height="28" fill="#1d5a9e" />
+      <rect x="26" y="64" width="28" height="28" fill="#8ecbf2" />
+    </svg>
+  );
+}

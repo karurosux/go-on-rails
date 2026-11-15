@@ -7,6 +7,10 @@ import { Button } from "@/components/ui/button";
 {{- if .HasSearch}}
 import { Input } from "@/components/ui/input";
 {{- end}}
+{{- if .Design}}
+import { Select } from "@/components/ui/select";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+{{- end}}
 import {
   Table,
   TableBody,
@@ -62,6 +66,21 @@ export function {{.PluralPascal}}List() {
           className="max-w-xs"
         />
 {{- end}}
+{{- if .Design}}
+        <Select
+          ariaLabel="Sort order"
+          className="w-40"
+          value={sort}
+          onValueChange={(v) => {
+            setSort(v as {{.Pascal}}Sort);
+            setPage(1);
+          }}
+          options={[
+            { value: "newest", label: "Newest first" },
+            { value: "oldest", label: "Oldest first" },
+          ]}
+        />
+{{- else}}
         <select
           value={sort}
           onChange={(event) => {
@@ -73,6 +92,7 @@ export function {{.PluralPascal}}List() {
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
         </select>
+{{- end}}
       </div>
 
       {items.length === 0 ? (
@@ -102,6 +122,18 @@ export function {{.PluralPascal}}List() {
                   <Button asChild variant="ghost" size="sm">
                     <Link to={`/{{.Plural}}/${item.id}/edit`}>Edit</Link>
                   </Button>
+{{- if .Design}}
+                  <ConfirmButton
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                    title="Delete this {{.HumanLower}}?"
+                    description="This cannot be undone."
+                    onConfirm={() => deleteMutation.mutate(item.id)}
+                  >
+                    Delete
+                  </ConfirmButton>
+{{- else}}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -112,6 +144,7 @@ export function {{.PluralPascal}}List() {
                   >
                     Delete
                   </Button>
+{{- end}}
                 </TableCell>
               </TableRow>
             ))}

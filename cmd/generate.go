@@ -198,7 +198,7 @@ func init() {
 		Short: "Generate a background job (needs `gor g jobs` once)",
 		Long: "Generate a background job worker, e.g.:\n  gor g job send_welcome_email\n\n" +
 			"With --every it also runs on a schedule:\n  gor g job cleanup_sessions --every 1h",
-		Args:  cobra.ExactArgs(1),
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := args[0]
 			if !resourceNameRe.MatchString(name) {
@@ -368,6 +368,48 @@ func init() {
 	obsCmd.Flags().BoolVar(&obsForce, "force", false, "overwrite existing files")
 
 	generateCmd.AddCommand(resourceCmd)
+
+	var designForce bool
+	designCmd := &cobra.Command{
+		Use:   "design <pack>",
+		Short: "Install a design pack (theme tokens + styled component kit)",
+		Long: "Install a design pack: index.css tokens, the styled component kit\n" +
+			"(Select, Dialog, ConfirmButton) that replaces native browser controls,\n" +
+			"shell basics (Logo, PageHeader) and fonts. Resources generated after\n" +
+			"this emit the kit automatically.\n\nPacks: swiss",
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			root, err := project.Root()
+			if err != nil {
+				return err
+			}
+			return generator.Design(root, args[0], designForce)
+		},
+	}
+	designCmd.Flags().BoolVar(&designForce, "force", false, "overwrite existing files")
+	generateCmd.AddCommand(designCmd)
+
+	var layoutForce bool
+	layoutCmd := &cobra.Command{
+		Use:   "layout <tabs|dashboard>",
+		Short: "Install an app layout for the signed-in area (needs a design pack + auth)",
+		Long: "Install an app layout around the signed-in area.\n\n" +
+			"  tabs       a tabbed workspace: module launcher, tab strip (pin/rename/\n" +
+			"             reorder/close, multi-instance types), keep-alive panes\n" +
+			"  dashboard  a ruled-cell collapsible sidebar shell\n\n" +
+			"Run `gor g design swiss` and `gor g auth` first.",
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			root, err := project.Root()
+			if err != nil {
+				return err
+			}
+			return generator.Layout(root, args[0], layoutForce)
+		},
+	}
+	layoutCmd.Flags().BoolVar(&layoutForce, "force", false, "overwrite existing files")
+	generateCmd.AddCommand(layoutCmd)
+
 	generateCmd.AddCommand(modelCmd)
 	generateCmd.AddCommand(migrationCmd)
 	generateCmd.AddCommand(authCmd)

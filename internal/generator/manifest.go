@@ -16,6 +16,8 @@ import (
 // user has edited (detected via content hashes).
 type Manifest struct {
 	Version   int                 `json:"version"`
+	Design    string              `json:"design,omitempty"` // installed design pack (e.g. "swiss")
+	Layout    string              `json:"layout,omitempty"` // installed app layout ("tabs" | "dashboard")
 	Resources []*ManifestResource `json:"resources"`
 }
 
@@ -95,4 +97,24 @@ func (m *Manifest) upsert(res *ManifestResource) {
 func hashContent(b []byte) string {
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
+}
+
+// DesignPack reports the app's installed design pack ("" when none).
+// Resource scaffolds use it to emit the pack's components instead of
+// native browser controls.
+func DesignPack(root string) string {
+	m, err := loadManifest(root)
+	if err != nil {
+		return ""
+	}
+	return m.Design
+}
+
+// LayoutKind reports the app's installed layout ("" when none).
+func LayoutKind(root string) string {
+	m, err := loadManifest(root)
+	if err != nil {
+		return ""
+	}
+	return m.Layout
 }

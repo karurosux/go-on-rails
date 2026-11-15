@@ -3,6 +3,9 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useRealtimeInvalidate } from "@/lib/realtime";
 {{- end}}
 import { Button } from "@/components/ui/button";
+{{- if .Design}}
+import { ConfirmButton } from "@/components/ui/confirm-button";
+{{- end}}
 import { Card, CardContent } from "@/components/ui/card";
 import { use{{.Pascal}}, useDelete{{.Pascal}} } from "../../api/{{.Plural}}";
 
@@ -20,7 +23,9 @@ export function {{.Pascal}}Detail() {
   if (!item) return null;
 
   async function onDelete() {
+{{- if not .Design}}
     if (!confirm("Delete this {{.HumanLower}}?")) return;
+{{- end}}
     await deleteMutation.mutateAsync(item!.id);
     navigate("/{{.Plural}}");
   }
@@ -33,6 +38,17 @@ export function {{.Pascal}}Detail() {
           <Button asChild>
             <Link to={`/{{.Plural}}/${item.id}/edit`}>Edit</Link>
           </Button>
+{{- if .Design}}
+          <ConfirmButton
+            variant="outline"
+            className="text-destructive hover:text-destructive"
+            title="Delete this {{.HumanLower}}?"
+            description="This cannot be undone."
+            onConfirm={onDelete}
+          >
+            Delete
+          </ConfirmButton>
+{{- else}}
           <Button
             variant="outline"
             className="text-destructive hover:text-destructive"
@@ -40,6 +56,7 @@ export function {{.Pascal}}Detail() {
           >
             Delete
           </Button>
+{{- end}}
         </div>
       </div>
 

@@ -1,0 +1,173 @@
+// The signed-in app shell: a sidebar of ruled cells — brand cell, a
+// micro-label group header, nav entries as full-width cells with a
+// hairline between them, the signed-in user in its own cell, sign-out
+// behind its own rule. The entry you are on is tinted and lettered in the
+// accent (bg-indigo-50 text-indigo-700); solid fill stays reserved for
+// things you press. Below md the sidebar stacks on top as a horizontal
+// rail and the page scrolls as one; from md up the shell is one viewport
+// tall and each column scrolls on its own. The column collapses to an
+// icon rail via its own ruled toggle cell (remembered per browser).
+import { useState } from "react";
+import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Logo } from "@/components/shell/logo";
+import { APP_WORDMARK } from "@/lib/app";
+import { useLogout, useMe } from "../../api/auth";
+
+const NAV = [{ to: "/dashboard", label: "Dashboard", Icon: LayoutDashboard }] as const;
+
+// Padded rather than given a height, so the rule sits outside the cell and
+// lines up with the rules of whatever the section opens with.
+const CELL =
+  "flex items-center gap-3 border-r border-slate-100 px-4 py-[18px] text-sm outline-none md:border-r-0 md:border-b";
+
+function cellClass(isActive: boolean, collapsed = false) {
+  return `group ${CELL} ${collapsed ? "md:justify-center md:gap-0 md:px-0" : ""} transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600 ${
+    isActive
+      ? "bg-indigo-50 font-semibold text-indigo-700"
+      : "font-normal text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+  }`;
+}
+
+function iconClass(isActive: boolean) {
+  return `h-4 w-4 shrink-0 transition-colors ${
+    isActive ? "text-indigo-600" : "text-slate-400 group-hover:text-slate-600"
+  }`;
+}
+
+/** Collapse state, remembered per browser; guarded — the shell works
+ * without storage. */
+function useCollapsed(key: string): [boolean, () => void] {
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(key) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggle = () =>
+    setCollapsed((v) => {
+      try {
+        localStorage.setItem(key, v ? "0" : "1");
+      } catch {
+        // per-viewer convenience only
+      }
+      return !v;
+    });
+  return [collapsed, toggle];
+}
+
+export function DashboardLayout() {
+  const { data: me } = useMe();
+  const logout = useLogout();
+  const navigate = useNavigate();
+  const [collapsed, toggleCollapsed] = useCollapsed("[[.AppName]].sidebar.collapsed");
+
+  return (
+    <div className="min-h-screen bg-white font-sans text-slate-900 selection:bg-indigo-100 selection:text-indigo-900 md:flex md:h-screen md:overflow-hidden">
+      <aside
+        className={`flex flex-col border-b border-slate-200 bg-white md:h-screen md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r ${
+          collapsed ? "md:w-16" : "md:w-72"
+        }`}
+      >
+        {/* Brand cell. Its height sets where the nav's first rule falls. */}
+        <div className="flex h-[84px] shrink-0 items-center justify-center px-4">
+          <Link
+            to="/dashboard"
+            className="inline-flex select-none items-center gap-2 transition-opacity hover:opacity-70"
+          >
+            <Logo className="h-8 w-8" />
+            {!collapsed && (
+              <span className="text-sm font-bold tracking-[0.18em] text-slate-900">
+                {APP_WORDMARK}
+              </span>
+            )}
+          </Link>
+        </div>
+
+        <nav className="flex-1">
+          <p className="hidden h-9 items-center border-b border-slate-200 px-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 md:flex">
+            {!collapsed && "Workspace"}
+          </p>
+          <ul className="flex overflow-x-auto border-t border-slate-200 md:block md:overflow-visible md:border-t-0">
+            {NAV.map(({ to, label, Icon }) => (
+              <li key={to} className="shrink-0">
+                <NavLink
+                  to={to}
+                  title={collapsed ? label : undefined}
+                  className={({ isActive }) => cellClass(isActive, collapsed)}
+                >
+                  {({ isActive }) => (
+                    <>
+                      <Icon className={iconClass(isActive)} strokeWidth={1.75} />
+                      <span className={`flex-1 ${collapsed ? "md:hidden" : ""}`}>{label}</span>
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            ))}
+            {/* gor:nav */}
+          </ul>
+        </nav>
+
+        {/* Folding the column is its own cell, behind its own rule (md+). */}
+        <button
+          onClick={toggleCollapsed}
+          title={collapsed ? "Expand sidebar" : undefined}
+          className={`hidden shrink-0 items-center gap-3 border-t border-slate-200 px-4 py-[18px] text-sm font-normal text-slate-500 outline-none transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600 md:flex ${
+            collapsed ? "md:justify-center md:gap-0 md:px-0" : ""
+          }`}
+        >
+          {collapsed ? (
+            <PanelLeftOpen className="h-4 w-4 shrink-0 text-slate-400" strokeWidth={1.75} />
+          ) : (
+            <>
+              <PanelLeftClose className="h-4 w-4 shrink-0 text-slate-400" strokeWidth={1.75} />
+              Collapse
+            </>
+          )}
+        </button>
+
+        {/* Who is signed in — its own cell, as tall as a row of the list. */}
+        <div
+          className={`flex h-16 shrink-0 items-center gap-3 border-t border-slate-200 px-4 ${
+            collapsed ? "md:justify-center md:gap-0 md:px-0" : ""
+          }`}
+          title={collapsed ? me?.email : undefined}
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-slate-900 text-[11px] font-bold uppercase text-white">
+            {(me?.name || me?.email || "?").charAt(0)}
+          </span>
+          <span className={`min-w-0 flex-1 leading-tight ${collapsed ? "md:hidden" : ""}`}>
+            {me?.name && (
+              <span className="block truncate text-sm font-medium text-slate-900">{me.name}</span>
+            )}
+            <span className="block truncate text-xs text-slate-400" title={me?.email}>
+              {me?.email}
+            </span>
+          </span>
+        </div>
+
+        {/* Leaving is its own thing, behind its own rule. */}
+        <button
+          onClick={() => logout.mutate(undefined, { onSuccess: () => navigate("/") })}
+          title={collapsed ? "Sign out" : undefined}
+          className={`flex shrink-0 items-center gap-3 border-t border-slate-200 px-4 py-[18px] text-sm font-normal text-slate-500 outline-none transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600 ${
+            collapsed ? "md:justify-center md:gap-0 md:px-0" : ""
+          }`}
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          <span className={collapsed ? "md:hidden" : ""}>Sign out</span>
+        </button>
+      </aside>
+
+      {/* Content column: full width, gutters only; from md up it is exactly
+          one viewport tall and scrolls on its own, so the nav stays put. */}
+      <main className="min-w-0 flex-1 bg-white md:h-screen md:overflow-y-auto">
+        <div className="px-4 py-8 sm:px-8 lg:py-10">
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  );
+}

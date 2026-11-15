@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- `gor g design <pack>`: installable design packs. The first pack, `swiss`,
+  ships the Swiss-grid theme (index.css tokens: zero radius, hairlines,
+  navy ink + one indigo ramp, Plus Jakarta Sans/Geist Mono), a styled
+  component kit that replaces native browser controls (Select, Dialog,
+  ConfirmButton/ConfirmAction), shell basics (Logo, PageHeader/TabBar),
+  fonts and a favicon. Recorded in `.gor/manifest.json`; resource scaffolds
+  generated afterwards emit the kit instead of native `<select>`/`confirm()`.
+- `gor g layout <tabs|dashboard>`: installable app shells for the signed-in
+  area (need a design pack + auth). `tabs` is a tabbed workspace — module
+  launcher palette, tab strip (pin/rename/drag-reorder/close, multi-instance
+  types), keep-alive panes, with routes restructured into a per-tab
+  `WorkspaceRoutes` tree that keeps the `gor:protected-routes` marker so
+  resources keep wiring themselves. `dashboard` is a ruled-cell collapsible
+  sidebar shell. Both retarget post-auth redirects to `/dashboard`.
+- Three new agent skills install with `gor skills install`:
+  `gor-design-swiss`, `gor-layout-tabs`, `gor-layout-dashboard` — the
+  conventions for keeping apps on-system as they grow.
+
 - `gor dev` now refuses to start when the API port is already taken, naming
   the squatting process (command, pid, start time). Previously Air's server
   died on the bind while Vite kept proxying `/api` to the stale process, so

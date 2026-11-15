@@ -36,6 +36,7 @@ type plannedFile struct {
 // resource, wires up routes, and regenerates sqlc code.
 func Generate(root, module string, opts Options) error {
 	r := BuildResource(module, opts.Name, opts.Fields, opts.Service)
+	r.Design = DesignPack(root)
 	if opts.Protected {
 		if !HasAuth(root) {
 			return fmt.Errorf("--protected needs authentication set up first: run `gor g auth`")

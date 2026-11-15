@@ -36,6 +36,9 @@ func init() {
 			skills := []struct{ source, name string }{
 				{"skill/SKILL.md", "gor"},
 				{"skill/PLUGIN_SKILL.md", "gor-plugins"},
+				{"skill/DESIGN_SWISS_SKILL.md", "gor-design-swiss"},
+				{"skill/LAYOUT_TABS_SKILL.md", "gor-layout-tabs"},
+				{"skill/LAYOUT_DASHBOARD_SKILL.md", "gor-layout-dashboard"},
 			}
 			for _, s := range skills {
 				content, err := templates.FS.ReadFile(s.source)

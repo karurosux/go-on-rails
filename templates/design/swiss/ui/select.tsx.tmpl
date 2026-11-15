@@ -1,0 +1,87 @@
+import { Select as SelectPrimitive } from "@base-ui/react";
+import { Check, ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * A dropdown for a constrained choice, in the app's own language (ported
+ * from mindaxis): square, hairline-bordered, keyboard-navigable — never the
+ * browser's native select.
+ */
+export function Select({
+  options,
+  value,
+  onValueChange,
+  ariaLabel,
+  id,
+  name,
+  placeholder,
+  className,
+}: {
+  options: SelectOption[];
+  /** "" means nothing selected yet; the trigger then shows `placeholder`. */
+  value: string;
+  onValueChange: (value: string) => void;
+  ariaLabel: string;
+  id?: string;
+  name?: string;
+  /** Shown until a value is picked; without one the trigger starts blank. */
+  placeholder?: string;
+  className?: string;
+}) {
+  return (
+    <SelectPrimitive.Root
+      // Base UI shows the placeholder for null, never for "".
+      value={value === "" ? null : value}
+      // Base UI allows clearing to null; these selects always hold a value.
+      onValueChange={(next) => next !== null && onValueChange(next)}
+      name={name}
+      items={options}
+    >
+      <SelectPrimitive.Trigger
+        id={id}
+        aria-label={ariaLabel}
+        className={cn(
+          "flex h-9 w-full items-center justify-between gap-2 border border-slate-200 bg-white pl-3 pr-2.5 text-sm text-slate-900 outline-none transition-colors hover:border-slate-400 focus-visible:border-indigo-600 data-popup-open:border-indigo-600",
+          className,
+        )}
+      >
+        <SelectPrimitive.Value
+          className="truncate data-placeholder:font-normal data-placeholder:text-slate-400"
+          placeholder={placeholder}
+        />
+        <SelectPrimitive.Icon className="shrink-0 text-slate-400">
+          <ChevronDown className="h-4 w-4" />
+        </SelectPrimitive.Icon>
+      </SelectPrimitive.Trigger>
+      <SelectPrimitive.Portal>
+        <SelectPrimitive.Positioner
+          sideOffset={4}
+          alignItemWithTrigger={false}
+          className="z-[110] outline-none"
+        >
+          <SelectPrimitive.Popup className="max-h-64 w-(--anchor-width) overflow-y-auto overscroll-contain border border-slate-200 bg-white py-1 shadow-[0_12px_32px_-12px_rgb(12_37_92/0.25)]">
+            {options.map((option) => (
+              <SelectPrimitive.Item
+                key={option.value}
+                value={option.value}
+                className="flex cursor-pointer select-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium text-slate-700 data-highlighted:bg-indigo-50 data-highlighted:text-indigo-700"
+              >
+                <SelectPrimitive.ItemText className="truncate whitespace-pre">
+                  {option.label}
+                </SelectPrimitive.ItemText>
+                <SelectPrimitive.ItemIndicator className="shrink-0 text-indigo-600">
+                  <Check className="h-4 w-4" strokeWidth={2.5} />
+                </SelectPrimitive.ItemIndicator>
+              </SelectPrimitive.Item>
+            ))}
+          </SelectPrimitive.Popup>
+        </SelectPrimitive.Positioner>
+      </SelectPrimitive.Portal>
+    </SelectPrimitive.Root>
+  );
+}
