@@ -30,6 +30,8 @@ echo "==> generators"
 "$GOR" g observability
 "$GOR" g auth
 "$GOR" g auth-emails
+"$GOR" g design swiss
+"$GOR" g layout tabs
 "$GOR" g uploads
 "$GOR" g jobs
 "$GOR" g job cleanup --every 1h --live
@@ -55,6 +57,20 @@ go build ./...
 go test ./...
 
 echo "==> frontend: install + strict typecheck"
+cd web
+npm install --no-fund --no-audit
+npx tsc -b
+
+echo "==> dashboard layout variant"
+cd "$WORK"
+"$GOR" new smoke2 --skip-install
+cd smoke2
+go mod tidy
+"$GOR" g auth
+"$GOR" g design swiss
+"$GOR" g layout dashboard
+"$GOR" g resource note title:string body:text --protected
+go build ./...
 cd web
 npm install --no-fund --no-audit
 npx tsc -b
