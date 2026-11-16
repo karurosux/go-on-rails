@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.5.0
 
 - Mobile auth: `gor g auth` + `gor g mobile` (either order) generate the
   Flutter session flow — secure token storage, `SessionCubit`, an `AuthGate`
