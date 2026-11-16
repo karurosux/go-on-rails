@@ -1,0 +1,155 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '{{.Name}}_detail_page.dart';
+import '{{.Name}}_form_page.dart';
+import '{{.Plural}}_cubit.dart';
+import '{{.Plural}}_repository.dart';
+
+class {{.PluralPascal}}ListPage extends StatelessWidget {
+  const {{.PluralPascal}}ListPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => {{.PluralPascal}}Cubit({{.PluralPascal}}Repository())..load(),
+      child: const _{{.PluralPascal}}View(),
+    );
+  }
+}
+
+class _{{.PluralPascal}}View extends StatefulWidget {
+  const _{{.PluralPascal}}View();
+
+  @override
+  State<_{{.PluralPascal}}View> createState() => _{{.PluralPascal}}ViewState();
+}
+
+class _{{.PluralPascal}}ViewState extends State<_{{.PluralPascal}}View> {
+{{- if .HasSearch}}
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+{{- end}}
+
+  Future<void> _open(BuildContext context, Widget page) async {
+    final cubit = context.read<{{.PluralPascal}}Cubit>();
+    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+    await cubit.refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('{{.PluralHuman}}')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _open(context, const {{.Pascal}}FormPage()),
+        child: const Icon(Icons.add),
+      ),
+      body: Column(
+        children: [
+{{- if .HasSearch}}
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: TextField(
+              controller: _searchController,
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Search {{.PluralHumanLower}}',
+              ),
+              textInputAction: TextInputAction.search,
+              onSubmitted: (value) =>
+                  context.read<{{.PluralPascal}}Cubit>().load(search: value),
+            ),
+          ),
+{{- end}}
+          Expanded(
+            child: BlocBuilder<{{.PluralPascal}}Cubit, {{.PluralPascal}}State>(
+              builder: (context, state) => switch (state) {
+                {{.PluralPascal}}Loading() =>
+                  const Center(child: CircularProgressIndicator()),
+                {{.PluralPascal}}Error(:final message) => Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(message),
+                        const SizedBox(height: 8),
+                        OutlinedButton(
+                          onPressed: () =>
+                              context.read<{{.PluralPascal}}Cubit>().load(),
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                final {{.PluralPascal}}Loaded loaded => _loaded(context, loaded),
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _loaded(BuildContext context, {{.PluralPascal}}Loaded state) {
+    if (state.items.isEmpty) {
+      return const Center(child: Text('No {{.PluralHumanLower}} yet'));
+    }
+    return Column(
+      children: [
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => context.read<{{.PluralPascal}}Cubit>().refresh(),
+            child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: state.items.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final item = state.items[index];
+                return ListTile(
+                  title: Text({{(index .Fields 0).DartShow}}),
+{{- if not .SingleField}}
+                  subtitle: Text(
+                    {{(index .Fields 1).DartShow}},
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+{{- end}}
+                  onTap: () =>
+                      _open(context, {{.Pascal}}DetailPage(id: item.id)),
+                );
+              },
+            ),
+          ),
+        ),
+        if (state.hasPrevious || state.hasNext)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.chevron_left),
+                onPressed: state.hasPrevious
+                    ? () => context
+                        .read<{{.PluralPascal}}Cubit>()
+                        .load(page: state.page - 1, search: state.search)
+                    : null,
+              ),
+              Text('Page ${state.page}'),
+              IconButton(
+                icon: const Icon(Icons.chevron_right),
+                onPressed: state.hasNext
+                    ? () => context
+                        .read<{{.PluralPascal}}Cubit>()
+                        .load(page: state.page + 1, search: state.search)
+                    : null,
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}

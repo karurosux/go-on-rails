@@ -27,6 +27,7 @@ type Resource struct {
 	Design           string // installed design pack ("" = native controls)
 	Live             bool   // publish mutations + live-refetch pages via realtime
 	Headless         bool   // frontend building blocks only: schema, client, props-driven Form
+	Mobile           bool   // also generate the Flutter client (model, repository, cubits, pages)
 	RouteGroup       string // "api", or "protected" for --protected resources
 	HasRequired      bool
 	HasSearch        bool
@@ -53,6 +54,12 @@ type FieldData struct {
 	TSName    string // authorId
 	TSType    string
 	Zod       string
+	DartType  string // Dart model field type: String, int, bool, DateTime
+	DartFrom  string // fromJson expression, reads map variable `json`
+	DartTo    string // toJson expression on the Input class field
+	DartShow  string // display expression on `item`, always a String
+	DartInit  string // form controller/state init expression on `item`
+	DartGet   string // form submit expression from controller/state
 	PgType    string
 	Input     fields.Input
 	Required  bool
@@ -110,6 +117,7 @@ func BuildResource(module, name string, fs []fields.Field, service bool) Resourc
 			Label:     fields.Humanize(f.Column()),
 		}
 		fillTSX(&fd, f.Type)
+		fillDart(&fd, f.Type)
 
 		if m.Required {
 			r.HasRequired = true
@@ -138,6 +146,44 @@ func BuildResource(module, name string, fs []fields.Field, service bool) Resourc
 	r.CreatePlaceholders = strings.Join(phs, ", ")
 	r.NeedsController = r.HasBool || r.HasFile
 	return r
+}
+
+// fillDart precomputes the Dart expressions the mobile templates drop in.
+// The generated model has non-nullable fields (gor columns are NOT NULL),
+// so every expression can assume the value is present.
+func fillDart(fd *FieldData, t fields.Type) {
+	m, _ := fields.MappingFor(t)
+	fd.DartType = m.Dart
+	name := fd.TSName // Dart fields use the same lowerCamel names as JSON
+	jsonVal := fmt.Sprintf("json['%s']", fd.JSONName)
+	item := "item." + name
+
+	switch t {
+	case fields.TypeInt, fields.TypeBigint:
+		fd.DartFrom = fmt.Sprintf("(%s as num).toInt()", jsonVal)
+		fd.DartTo = name
+		fd.DartShow = fmt.Sprintf("'$%s'", "{"+item+"}")
+		fd.DartInit = fmt.Sprintf("'$%s'", "{"+item+"}")
+		fd.DartGet = fmt.Sprintf("int.tryParse(_%sController.text) ?? 0", name)
+	case fields.TypeBool:
+		fd.DartFrom = fmt.Sprintf("%s as bool", jsonVal)
+		fd.DartTo = name
+		fd.DartShow = fmt.Sprintf("%s ? 'Yes' : 'No'", item)
+		fd.DartInit = item
+		fd.DartGet = "_" + name
+	case fields.TypeTimestamp:
+		fd.DartFrom = fmt.Sprintf("DateTime.parse(%s as String)", jsonVal)
+		fd.DartTo = name + ".toUtc().toIso8601String()"
+		fd.DartShow = fmt.Sprintf("%s.toLocal().toString()", item)
+		fd.DartInit = item + ".toLocal().toIso8601String()"
+		fd.DartGet = fmt.Sprintf("DateTime.parse(_%sController.text)", name)
+	default: // string, text, decimal, uuid, references, file
+		fd.DartFrom = fmt.Sprintf("%s as String", jsonVal)
+		fd.DartTo = name
+		fd.DartShow = item
+		fd.DartInit = item
+		fd.DartGet = fmt.Sprintf("_%sController.text", name)
+	}
 }
 
 // fillTSX precomputes the TSX expressions each frontend template drops in.

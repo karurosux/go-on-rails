@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Mobile auth: `gor g auth` + `gor g mobile` (either order) generate the
+  Flutter session flow — secure token storage, `SessionCubit`, an `AuthGate`
+  that opens the app on a login page, and login/register/account pages. No
+  JWTs: login/register accept `tokenAuth: true` and return the same opaque
+  session token the cookie carries, now also honoured as
+  `Authorization: Bearer` by the auth middleware (cookie behaviour for
+  browsers is unchanged; sliding expiry, revocation and roles work for both
+  transports). `--protected` resources are now usable from mobile.
+- `gor g mobile`: Flutter mobile app (iOS + Android) in `mobile/`, wired to
+  the API — `flutter create` for the platform directories, then gor's JSON
+  `ApiClient` (error-envelope aware) and an app shell with `gor:` markers.
+  With `mobile/` present, `gor g resource` also generates the Dart side:
+  model (`fromJson`/`toJson`), repository, flutter_bloc cubits with sealed
+  state classes, and list/detail/form pages, with a nav tile injected into
+  the shell. `gor g sync` and `gor g migration add_x_to_t` regenerate the
+  Dart files like every other derived file; `--headless` keeps building
+  blocks only, `--api-only` skips mobile. New `gor mobile dev` runs
+  `flutter run` with `API_URL` picked for the target device (localhost on
+  the iOS simulator, 10.0.2.2 on the Android emulator, the machine's LAN IP
+  on a physical phone). `flutter` joins `gor doctor` as an optional tool.
 - `gor g design <pack>`: installable design packs. The first pack, `swiss`,
   ships the Swiss-grid theme (index.css tokens: zero radius, hairlines,
   navy ink + one indigo ramp, Plus Jakarta Sans/Geist Mono), a styled

@@ -1,0 +1,76 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../api/api_client.dart';
+import '{{.Name}}.dart';
+import '{{.Plural}}_repository.dart';
+
+sealed class {{.Pascal}}FormState {
+  const {{.Pascal}}FormState();
+}
+
+/// Fetching the existing {{.HumanLower}} before editing.
+class {{.Pascal}}FormLoading extends {{.Pascal}}FormState {
+  const {{.Pascal}}FormLoading();
+}
+
+/// Ready for input; [initial] is null when creating.
+class {{.Pascal}}FormReady extends {{.Pascal}}FormState {
+  const {{.Pascal}}FormReady(this.initial);
+
+  final {{.Pascal}}? initial;
+}
+
+class {{.Pascal}}FormSaving extends {{.Pascal}}FormState {
+  const {{.Pascal}}FormSaving();
+}
+
+class {{.Pascal}}FormSaved extends {{.Pascal}}FormState {
+  const {{.Pascal}}FormSaved(this.item);
+
+  final {{.Pascal}} item;
+}
+
+class {{.Pascal}}FormError extends {{.Pascal}}FormState {
+  const {{.Pascal}}FormError(this.message, {this.fields});
+
+  final String message;
+
+  /// Per-field validation messages from the server, keyed by JSON name.
+  final Map<String, String>? fields;
+}
+
+class {{.Pascal}}FormCubit extends Cubit<{{.Pascal}}FormState> {
+  {{.Pascal}}FormCubit(this._repository, {String? id})
+      : _id = id,
+        super(id == null
+            ? const {{.Pascal}}FormReady(null)
+            : const {{.Pascal}}FormLoading()) {
+    if (id != null) {
+      _load(id);
+    }
+  }
+
+  final {{.PluralPascal}}Repository _repository;
+  final String? _id;
+
+  Future<void> _load(String id) async {
+    try {
+      emit({{.Pascal}}FormReady(await _repository.get(id)));
+    } on ApiException catch (e) {
+      emit({{.Pascal}}FormError(e.message));
+    }
+  }
+
+  Future<void> submit({{.Pascal}}Input input) async {
+    emit(const {{.Pascal}}FormSaving());
+    try {
+      final id = _id;
+      final item = id == null
+          ? await _repository.create(input)
+          : await _repository.update(id, input);
+      emit({{.Pascal}}FormSaved(item));
+    } on ApiException catch (e) {
+      emit({{.Pascal}}FormError(e.message, fields: e.fields));
+    }
+  }
+}

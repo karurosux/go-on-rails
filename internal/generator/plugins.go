@@ -2,9 +2,9 @@ package generator
 
 import (
 	"bytes"
-	"go/format"
 	"encoding/json"
 	"fmt"
+	"go/format"
 	"os"
 	"path/filepath"
 	"regexp"

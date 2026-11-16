@@ -59,6 +59,12 @@ var tools = map[string]Tool{
 		Install: "brew install git",
 		URL:     "https://git-scm.com",
 	},
+	"flutter": {
+		Name:    "flutter",
+		Why:     "builds and runs the mobile app (only with `gor g mobile`)",
+		Install: "brew install --cask flutter",
+		URL:     "https://docs.flutter.dev/get-started/install",
+	},
 	"docker": {
 		Name:    "docker",
 		Why:     "runs the development Postgres (optional)",

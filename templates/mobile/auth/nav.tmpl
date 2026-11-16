@@ -1,0 +1,18 @@
+// account (gor)
+ListTile(
+  leading: const Icon(Icons.person_outline),
+  title: const Text('Account'),
+  trailing: const Icon(Icons.chevron_right),
+  onTap: () {
+    final session = context.read<SessionCubit>();
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => BlocProvider.value(
+          value: session,
+          child: const AccountPage(),
+        ),
+      ),
+    );
+  },
+),

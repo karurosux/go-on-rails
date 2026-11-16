@@ -15,7 +15,7 @@ func init() {
 		Args:  cobra.NoArgs,
 		Run: func(cmd *cobra.Command, args []string) {
 			required := []string{"go", "node", "npm", "sqlc", "goose", "air", "git"}
-			optional := []string{"docker"}
+			optional := []string{"docker", "flutter"}
 
 			allGood := true
 			for _, name := range required {

@@ -54,6 +54,7 @@ func Generate(root, module string, opts Options) error {
 		return fmt.Errorf("--headless and --api-only are mutually exclusive")
 	}
 	r.Headless = opts.Headless
+	r.Mobile = HasMobile(root) && !opts.APIOnly && !opts.ModelOnly
 	if r.HasFile && !opts.APIOnly && !opts.ModelOnly && !HasUploads(root) {
 		return fmt.Errorf("`file` fields need uploads set up first: run `gor g uploads`")
 	}
@@ -121,6 +122,11 @@ func Generate(root, module string, opts Options) error {
 				return err
 			}
 		}
+		if r.Mobile && !opts.Headless {
+			if err := wireMobileNav(root, r); err != nil {
+				return err
+			}
+		}
 	}
 
 	if err := runCodegen(root); err != nil {
@@ -149,6 +155,22 @@ func planFiles(r Resource, opts Options, migration string) []plannedFile {
 	)
 	if opts.Service {
 		files = append(files, plannedFile{"resource/service.go.tmpl", filepath.Join("internal", r.Name, "service.go")})
+	}
+	if r.Mobile {
+		feat := filepath.Join("mobile", "lib", "features", r.Plural)
+		files = append(files,
+			plannedFile{"resource/mobile/model.dart.tmpl", filepath.Join(feat, r.Name+".dart")},
+			plannedFile{"resource/mobile/repository.dart.tmpl", filepath.Join(feat, r.Plural+"_repository.dart")},
+			plannedFile{"resource/mobile/list_cubit.dart.tmpl", filepath.Join(feat, r.Plural+"_cubit.dart")},
+			plannedFile{"resource/mobile/form_cubit.dart.tmpl", filepath.Join(feat, r.Name+"_form_cubit.dart")},
+		)
+		if !opts.Headless {
+			files = append(files,
+				plannedFile{"resource/mobile/list_page.dart.tmpl", filepath.Join(feat, r.Plural+"_list_page.dart")},
+				plannedFile{"resource/mobile/detail_page.dart.tmpl", filepath.Join(feat, r.Name+"_detail_page.dart")},
+				plannedFile{"resource/mobile/form_page.dart.tmpl", filepath.Join(feat, r.Name+"_form_page.dart")},
+			)
+		}
 	}
 	if !opts.APIOnly {
 		feat := filepath.Join("web", "src", "features", r.Plural)
@@ -307,6 +329,9 @@ Resource %s generated.
 		fmt.Printf("\n  Building blocks (no routes): schema, hooks in api/%s.ts, and\n  <%sForm id? onSuccess? onCancel? /> to embed anywhere\n", r.Plural, r.Pascal)
 	case !opts.APIOnly:
 		fmt.Printf("\n  Pages: /%s, /%s/new, /%s/:id, /%s/:id/edit\n", r.Plural, r.Plural, r.Plural, r.Plural)
+	}
+	if r.Mobile {
+		fmt.Printf("\n  Mobile: model, repository, cubits + pages in mobile/lib/features/%s/\n", r.Plural)
 	}
 	fmt.Println("\nApply the migration with: gor db migrate")
 }

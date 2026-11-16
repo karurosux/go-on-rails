@@ -141,6 +141,32 @@ func init() {
 	syncCmd.Flags().BoolVar(&syncProtected, "protected", false, "move behind auth.Require (needs `gor g auth`)")
 	syncCmd.Flags().BoolVar(&syncNoProtected, "no-protected", false, "make public again")
 
+	var mobileOrg string
+	var mobileForce bool
+	mobileCmd := &cobra.Command{
+		Use:   "mobile",
+		Short: "Add a Flutter mobile app (iOS + Android) wired to the API",
+		Long: "Scaffold the Flutter client in mobile/: flutter create for the platform\n" +
+			"directories, then gor's API client and app shell. From then on,\n" +
+			"`gor g resource` also generates the Dart side (model, repository,\n" +
+			"flutter_bloc cubits, list/detail/form pages); adopt existing resources\n" +
+			"with `gor g sync <resource>`. Run it with `gor mobile dev`.",
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			root, err := project.Root()
+			if err != nil {
+				return err
+			}
+			app, err := project.AppName(root)
+			if err != nil {
+				return err
+			}
+			return generator.Mobile(root, app, mobileOrg, mobileForce)
+		},
+	}
+	mobileCmd.Flags().StringVar(&mobileOrg, "org", "com.example", "bundle id / application id prefix passed to flutter create")
+	mobileCmd.Flags().BoolVar(&mobileForce, "force", false, "overwrite gor's mobile files")
+
 	var authAPIOnly, authForce bool
 	authCmd := &cobra.Command{
 		Use:   "auth",
@@ -421,6 +447,7 @@ func init() {
 	generateCmd.AddCommand(mailerCmd)
 	generateCmd.AddCommand(uploadsCmd)
 	generateCmd.AddCommand(syncCmd)
+	generateCmd.AddCommand(mobileCmd)
 
 	// Installed generator plugins appear as g subcommands.
 	if plugins, err := generator.LoadPlugins(bestEffortRoot()); err == nil {

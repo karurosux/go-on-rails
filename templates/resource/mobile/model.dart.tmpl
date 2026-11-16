@@ -1,0 +1,46 @@
+/// One {{.HumanLower}} as the API returns it.
+class {{.Pascal}} {
+  const {{.Pascal}}({
+    required this.id,
+{{- range .Fields}}
+    required this.{{.TSName}},
+{{- end}}
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory {{.Pascal}}.fromJson(Map<String, dynamic> json) => {{.Pascal}}(
+        id: json['id'] as String,
+{{- range .Fields}}
+        {{.TSName}}: {{.DartFrom}},
+{{- end}}
+        createdAt: DateTime.parse(json['createdAt'] as String),
+        updatedAt: DateTime.parse(json['updatedAt'] as String),
+      );
+
+  final String id;
+{{- range .Fields}}
+  final {{.DartType}} {{.TSName}};
+{{- end}}
+  final DateTime createdAt;
+  final DateTime updatedAt;
+}
+
+/// The create/update payload for a {{.HumanLower}}.
+class {{.Pascal}}Input {
+  const {{.Pascal}}Input({
+{{- range .Fields}}
+    required this.{{.TSName}},
+{{- end}}
+  });
+
+{{- range .Fields}}
+  final {{.DartType}} {{.TSName}};
+{{- end}}
+
+  Map<String, dynamic> toJson() => {
+{{- range .Fields}}
+        '{{.JSONName}}': {{.DartTo}},
+{{- end}}
+      };
+}

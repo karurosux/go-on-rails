@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -63,17 +64,31 @@ func CSRF() echo.MiddlewareFunc {
 	}
 }
 
-// Middleware resolves the session cookie into the current user, if any.
-// It never rejects a request — combine it with Require or RequireRole.
-// Sessions slide: activity in the second half of a session's lifetime
-// extends it, so active users stay signed in and idle ones expire.
+// requestToken extracts the session token from the request: an
+// `Authorization: Bearer` header first (mobile and other API clients),
+// then the session cookie (browsers).
+func requestToken(c echo.Context) (token string, fromCookie bool) {
+	if h := c.Request().Header.Get("Authorization"); strings.HasPrefix(h, "Bearer ") {
+		return strings.TrimPrefix(h, "Bearer "), false
+	}
+	if cookie, err := c.Cookie(CookieName); err == nil {
+		return cookie.Value, true
+	}
+	return "", false
+}
+
+// Middleware resolves the session token (bearer header or cookie) into the
+// current user, if any. It never rejects a request — combine it with
+// Require or RequireRole. Sessions slide: activity in the second half of a
+// session's lifetime extends it, so active users stay signed in and idle
+// ones expire.
 func Middleware(q *dbgen.Queries) echo.MiddlewareFunc {
 	secure := os.Getenv("APP_ENV") == "production"
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
-			cookie, err := c.Cookie(CookieName)
-			if err == nil && cookie.Value != "" {
-				hash := HashToken(cookie.Value)
+			token, fromCookie := requestToken(c)
+			if token != "" {
+				hash := HashToken(token)
 				row, err := q.GetSessionUser(c.Request().Context(), hash)
 				if err == nil && row.ExpiresAt.After(time.Now()) {
 					user := row.User
@@ -83,10 +98,10 @@ func Middleware(q *dbgen.Queries) echo.MiddlewareFunc {
 						if q.TouchSession(c.Request().Context(), dbgen.TouchSessionParams{
 							TokenHash: hash,
 							ExpiresAt: expires,
-						}) == nil {
+						}) == nil && fromCookie {
 							c.SetCookie(&http.Cookie{
 								Name:     CookieName,
-								Value:    cookie.Value,
+								Value:    token,
 								Path:     "/",
 								Expires:  expires,
 								HttpOnly: true,

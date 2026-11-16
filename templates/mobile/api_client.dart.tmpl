@@ -1,0 +1,104 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+/// Where the gor API lives. `gor mobile dev` passes the right value for the
+/// target device (localhost, 10.0.2.2 on the Android emulator, or your
+/// machine's LAN IP on a physical phone) via --dart-define=API_URL=...
+const apiUrl = String.fromEnvironment(
+  'API_URL',
+  defaultValue: 'http://localhost:8080',
+);
+
+/// An API error carrying the server's error envelope:
+/// {"error": {"message": "...", "fields": {"title": "is required"}}}.
+class ApiException implements Exception {
+  const ApiException(this.status, this.message, [this.fields]);
+
+  final int status;
+  final String message;
+  final Map<String, String>? fields;
+
+  @override
+  String toString() => message;
+}
+
+/// Thin JSON client over the gor API. Every error becomes an [ApiException].
+class ApiClient {
+  ApiClient({http.Client? httpClient, this.baseUrl = apiUrl})
+      : _http = httpClient ?? http.Client();
+
+  /// Session token sent as `Authorization: Bearer` on every request when
+  /// set. Managed by AuthRepository once auth is generated.
+  static String? token;
+
+  /// Called on any 401 response; the session cubit uses it to sign out
+  /// when a stored session has expired or been revoked.
+  static void Function()? onUnauthorized;
+
+  final http.Client _http;
+  final String baseUrl;
+
+  Future<dynamic> get(String path) => _send('GET', path);
+
+  Future<dynamic> post(String path, Map<String, dynamic> body) =>
+      _send('POST', path, body);
+
+  Future<dynamic> patch(String path, Map<String, dynamic> body) =>
+      _send('PATCH', path, body);
+
+  Future<void> delete(String path) => _send('DELETE', path);
+
+  Future<dynamic> _send(
+    String method,
+    String path, [
+    Map<String, dynamic>? body,
+  ]) async {
+    final request = http.Request(method, Uri.parse('$baseUrl$path'));
+    request.headers['Content-Type'] = 'application/json';
+    final sessionToken = token;
+    if (sessionToken != null) {
+      request.headers['Authorization'] = 'Bearer $sessionToken';
+    }
+    if (body != null) {
+      request.body = jsonEncode(body);
+    }
+
+    final http.Response response;
+    try {
+      response = await http.Response.fromStream(await _http.send(request));
+    } on http.ClientException catch (e) {
+      throw ApiException(0, 'Could not reach the server: ${e.message}');
+    }
+
+    if (response.statusCode == 401) {
+      onUnauthorized?.call();
+    }
+    if (response.statusCode >= 400) {
+      throw _asException(response);
+    }
+    if (response.statusCode == 204 || response.body.isEmpty) {
+      return null;
+    }
+    return jsonDecode(response.body);
+  }
+
+  ApiException _asException(http.Response response) {
+    try {
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      final error = decoded['error'] as Map<String, dynamic>?;
+      final fields = (error?['fields'] as Map<String, dynamic>?)
+          ?.map((key, value) => MapEntry(key, value.toString()));
+      return ApiException(
+        response.statusCode,
+        error?['message'] as String? ?? response.reasonPhrase ?? 'Request failed',
+        fields,
+      );
+    } on FormatException {
+      return ApiException(
+        response.statusCode,
+        response.reasonPhrase ?? 'Request failed',
+      );
+    }
+  }
+}

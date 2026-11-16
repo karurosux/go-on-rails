@@ -1,0 +1,99 @@
+import 'package:flutter/material.dart';
+
+import '{{.Name}}.dart';
+import '{{.Name}}_form_page.dart';
+import '{{.Plural}}_repository.dart';
+
+class {{.Pascal}}DetailPage extends StatefulWidget {
+  const {{.Pascal}}DetailPage({super.key, required this.id});
+
+  final String id;
+
+  @override
+  State<{{.Pascal}}DetailPage> createState() => _{{.Pascal}}DetailPageState();
+}
+
+class _{{.Pascal}}DetailPageState extends State<{{.Pascal}}DetailPage> {
+  final _repository = {{.PluralPascal}}Repository();
+  late Future<{{.Pascal}}> _future = _repository.get(widget.id);
+
+  Future<void> _edit() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => {{.Pascal}}FormPage(id: widget.id),
+      ),
+    );
+    setState(() => _future = _repository.get(widget.id));
+  }
+
+  Future<void> _delete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this {{.HumanLower}}?'),
+        content: const Text('This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    await _repository.delete(widget.id);
+    if (mounted) {
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('{{.Human}}'),
+        actions: [
+          IconButton(icon: const Icon(Icons.edit), onPressed: _edit),
+          IconButton(icon: const Icon(Icons.delete_outline), onPressed: _delete),
+        ],
+      ),
+      body: FutureBuilder<{{.Pascal}}>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(child: Text('${snapshot.error}'));
+          }
+          final item = snapshot.data;
+          if (item == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return ListView(
+            children: [
+{{- range .Fields}}
+              ListTile(
+                title: const Text('{{.Label}}'),
+                subtitle: Text({{.DartShow}}),
+              ),
+{{- end}}
+              ListTile(
+                title: const Text('Created'),
+                subtitle: Text(item.createdAt.toLocal().toString()),
+              ),
+              ListTile(
+                title: const Text('Updated'),
+                subtitle: Text(item.updatedAt.toLocal().toString()),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

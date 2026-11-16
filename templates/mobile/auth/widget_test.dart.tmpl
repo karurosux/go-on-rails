@@ -1,0 +1,14 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:{{.AppName}}/app.dart';
+import 'package:{{.AppName}}/auth/login_page.dart';
+
+void main() {
+  testWidgets('opens on the login page when signed out', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await tester.pumpWidget(const App());
+    await tester.pump(); // session restore settles
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.text('{{.Human}}'), findsOneWidget);
+  });
+}

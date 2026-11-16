@@ -1,0 +1,57 @@
+import '../../api/api_client.dart';
+import '{{.Name}}.dart';
+
+/// One page of {{.PluralHumanLower}} from GET /api/{{.Plural}}.
+class {{.PluralPascal}}Page {
+  const {{.PluralPascal}}Page({
+    required this.items,
+    required this.page,
+    required this.perPage,
+    required this.total,
+  });
+
+  final List<{{.Pascal}}> items;
+  final int page;
+  final int perPage;
+  final int total;
+}
+
+/// Talks to the /api/{{.Plural}} endpoints.
+class {{.PluralPascal}}Repository {
+  {{.PluralPascal}}Repository({ApiClient? client}) : _client = client ?? ApiClient();
+
+  final ApiClient _client;
+
+  Future<{{.PluralPascal}}Page> list({
+    int page = 1,
+    String search = '',
+    String sort = 'newest',
+  }) async {
+    final json = await _client.get(
+      '/api/{{.Plural}}?page=$page&sort=$sort&search=${Uri.encodeQueryComponent(search)}',
+    ) as Map<String, dynamic>;
+    final meta = json['meta'] as Map<String, dynamic>;
+    return {{.PluralPascal}}Page(
+      items: (json['data'] as List<dynamic>)
+          .map((item) => {{.Pascal}}.fromJson(item as Map<String, dynamic>))
+          .toList(),
+      page: (meta['page'] as num).toInt(),
+      perPage: (meta['perPage'] as num).toInt(),
+      total: (meta['total'] as num).toInt(),
+    );
+  }
+
+  Future<{{.Pascal}}> get(String id) async => {{.Pascal}}.fromJson(
+        await _client.get('/api/{{.Plural}}/$id') as Map<String, dynamic>,
+      );
+
+  Future<{{.Pascal}}> create({{.Pascal}}Input input) async => {{.Pascal}}.fromJson(
+        await _client.post('/api/{{.Plural}}', input.toJson()) as Map<String, dynamic>,
+      );
+
+  Future<{{.Pascal}}> update(String id, {{.Pascal}}Input input) async => {{.Pascal}}.fromJson(
+        await _client.patch('/api/{{.Plural}}/$id', input.toJson()) as Map<String, dynamic>,
+      );
+
+  Future<void> delete(String id) => _client.delete('/api/{{.Plural}}/$id');
+}

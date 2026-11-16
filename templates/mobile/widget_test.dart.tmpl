@@ -1,0 +1,13 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:{{.AppName}}/app.dart';
+
+void main() {
+  testWidgets('home screen renders', (tester) async {
+    await tester.pumpWidget(const App());
+    // With auth generated, the session restore settles to the login page
+    // (same title) within a frame or two.
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('{{.Human}}'), findsOneWidget);
+  });
+}

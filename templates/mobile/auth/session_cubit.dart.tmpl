@@ -1,0 +1,81 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../api/api_client.dart';
+import 'auth_repository.dart';
+import 'auth_user.dart';
+
+sealed class SessionState {
+  const SessionState();
+}
+
+/// Restoring a stored session at startup.
+class SessionUnknown extends SessionState {
+  const SessionUnknown();
+}
+
+class SignedOut extends SessionState {
+  const SignedOut();
+}
+
+class SignedIn extends SessionState {
+  const SignedIn(this.user);
+
+  final AuthUser user;
+}
+
+class SessionCubit extends Cubit<SessionState> {
+  SessionCubit(this._repository) : super(const SessionUnknown()) {
+    ApiClient.onUnauthorized = _sessionExpired;
+    _restore();
+  }
+
+  final AuthRepository _repository;
+
+  Future<void> _restore() async {
+    try {
+      final user = await _repository.restore();
+      emit(user == null ? const SignedOut() : SignedIn(user));
+    } catch (_) {
+      // Unreachable server, unavailable keychain, ... — whatever went
+      // wrong, the recovery is the same: sign in again.
+      emit(const SignedOut());
+    }
+  }
+
+  /// Throws [ApiException] on bad credentials — the login page shows it.
+  Future<void> signIn({required String email, required String password}) async {
+    final user = await _repository.signIn(email: email, password: password);
+    emit(SignedIn(user));
+  }
+
+  Future<void> signUp({
+    required String email,
+    required String password,
+    String name = '',
+  }) async {
+    final user =
+        await _repository.signUp(email: email, password: password, name: name);
+    emit(SignedIn(user));
+  }
+
+  Future<void> signOut() async {
+    await _repository.signOut();
+    emit(const SignedOut());
+  }
+
+  /// A request answered 401: the stored session expired or was revoked.
+  void _sessionExpired() {
+    if (state is SignedIn) {
+      _repository.clear();
+      emit(const SignedOut());
+    }
+  }
+
+  @override
+  Future<void> close() {
+    if (ApiClient.onUnauthorized == _sessionExpired) {
+      ApiClient.onUnauthorized = null;
+    }
+    return super.close();
+  }
+}

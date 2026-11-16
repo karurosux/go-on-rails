@@ -58,6 +58,7 @@ func Sync(root, module, name string, changes *FlagChanges) error {
 	}
 	r.Live = entry.Live
 	r.Headless = entry.Headless
+	r.Mobile = HasMobile(root) && !entry.APIOnly && !entry.ModelOnly
 	opts := Options{
 		Name:      name,
 		Service:   entry.Service,
@@ -103,6 +104,11 @@ func Sync(root, module, name string, changes *FlagChanges) error {
 				return err
 			}
 			if err := wireFrontendRoutes(root, r); err != nil {
+				return err
+			}
+		}
+		if r.Mobile && !entry.Headless {
+			if err := wireMobileNav(root, r); err != nil {
 				return err
 			}
 		}

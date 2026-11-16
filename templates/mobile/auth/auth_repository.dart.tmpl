@@ -1,0 +1,82 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../api/api_client.dart';
+import 'auth_user.dart';
+
+/// Signs in against the gor auth endpoints using token auth: the session
+/// token comes back in the response body (tokenAuth: true), is kept in the
+/// platform keychain/keystore, and travels as `Authorization: Bearer`.
+/// Sessions are the same server-side rows the web's cookie uses — signing
+/// out deletes the row, and expiry/sliding renewal work identically.
+class AuthRepository {
+  AuthRepository({ApiClient? client, FlutterSecureStorage? storage})
+      : _client = client ?? ApiClient(),
+        _storage = storage ?? const FlutterSecureStorage();
+
+  static const _tokenKey = 'session_token';
+
+  final ApiClient _client;
+  final FlutterSecureStorage _storage;
+
+  /// Restores the stored session. Returns the signed-in user, or null when
+  /// no session is stored or the server no longer accepts it.
+  Future<AuthUser?> restore() async {
+    final token = await _storage.read(key: _tokenKey);
+    if (token == null) {
+      return null;
+    }
+    ApiClient.token = token;
+    try {
+      final json = await _client.get('/api/auth/me') as Map<String, dynamic>;
+      return AuthUser.fromJson(json);
+    } on ApiException catch (e) {
+      if (e.status == 401) {
+        await clear();
+        return null;
+      }
+      rethrow; // offline etc. — the caller decides what to show
+    }
+  }
+
+  Future<AuthUser> signIn({required String email, required String password}) =>
+      _startSession('/api/auth/login', {
+        'email': email,
+        'password': password,
+        'tokenAuth': true,
+      });
+
+  Future<AuthUser> signUp({
+    required String email,
+    required String password,
+    String name = '',
+  }) =>
+      _startSession('/api/auth/register', {
+        'email': email,
+        'password': password,
+        'name': name,
+        'tokenAuth': true,
+      });
+
+  Future<AuthUser> _startSession(String path, Map<String, dynamic> body) async {
+    final json = await _client.post(path, body) as Map<String, dynamic>;
+    final token = json['token'] as String;
+    await _storage.write(key: _tokenKey, value: token);
+    ApiClient.token = token;
+    return AuthUser.fromJson(json['user'] as Map<String, dynamic>);
+  }
+
+  /// Deletes the server session, then the local token either way.
+  Future<void> signOut() async {
+    try {
+      await _client.post('/api/auth/logout', {});
+    } on ApiException {
+      // The server session may already be gone; local sign-out proceeds.
+    }
+    await clear();
+  }
+
+  Future<void> clear() async {
+    ApiClient.token = null;
+    await _storage.delete(key: _tokenKey);
+  }
+}

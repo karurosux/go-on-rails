@@ -1,0 +1,10 @@
+// {{.Plural}} (gor)
+ListTile(
+  leading: const Icon(Icons.list_alt),
+  title: const Text('{{.PluralHuman}}'),
+  trailing: const Icon(Icons.chevron_right),
+  onTap: () => Navigator.push(
+    context,
+    MaterialPageRoute<void>(builder: (_) => const {{.PluralPascal}}ListPage()),
+  ),
+),

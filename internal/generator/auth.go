@@ -85,6 +85,12 @@ func Auth(root, module string, opts AuthOptions) error {
 		}
 	}
 
+	if HasMobile(root) {
+		if err := MobileAuth(root, DartProjectName(filepath.Base(module)), opts.Force); err != nil {
+			return err
+		}
+	}
+
 	if err := runCodegen(root); err != nil {
 		return err
 	}
@@ -135,7 +141,7 @@ func protectGeneratedRoutes(root string) error {
 	}
 	content := string(raw)
 	swaps := map[string]string{
-		`api.GET("/realtime/:channel", realtime.Handler())`:               `protected.GET("/realtime/:channel", realtime.Handler())`,
+		`api.GET("/realtime/:channel", realtime.Handler())`:                    `protected.GET("/realtime/:channel", realtime.Handler())`,
 		`api.POST("/uploads", storage.Handler(), middleware.BodyLimit("10M"))`: `protected.POST("/uploads", storage.Handler(), middleware.BodyLimit("10M"))`,
 	}
 	changed := false

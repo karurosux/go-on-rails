@@ -44,17 +44,29 @@ func toResponse(u *dbgen.User) UserResponse {
 	return UserResponse{ID: u.ID, Email: u.Email, Name: u.Name, Role: u.Role, CreatedAt: u.CreatedAt}
 }
 
-// RegisterInput is the POST /api/auth/register request body.
+// RegisterInput is the POST /api/auth/register request body. TokenAuth
+// asks for the session token in the response body instead of a cookie
+// (mobile and other non-browser clients).
 type RegisterInput struct {
-	Email    string `json:"email" validate:"required,email"`
-	Password string `json:"password" validate:"required,min=8"`
-	Name     string `json:"name"`
+	Email     string `json:"email" validate:"required,email"`
+	Password  string `json:"password" validate:"required,min=8"`
+	Name      string `json:"name"`
+	TokenAuth bool   `json:"tokenAuth"`
 }
 
 // LoginInput is the POST /api/auth/login request body.
 type LoginInput struct {
-	Email    string `json:"email" validate:"required,email"`
-	Password string `json:"password" validate:"required"`
+	Email     string `json:"email" validate:"required,email"`
+	Password  string `json:"password" validate:"required"`
+	TokenAuth bool   `json:"tokenAuth"`
+}
+
+// SessionResponse is the token-auth response: the raw session token
+// travels in the body (the client stores it and sends it back as
+// `Authorization: Bearer <token>`) and no cookie is set.
+type SessionResponse struct {
+	User  UserResponse `json:"user"`
+	Token string       `json:"token"`
 }
 
 func (h *Handler) register(c echo.Context) error {
@@ -78,8 +90,12 @@ func (h *Handler) register(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := h.startSession(c, user.ID); err != nil {
+	token, err := h.startSession(c, user.ID, in.TokenAuth)
+	if err != nil {
 		return err
+	}
+	if token != "" {
+		return c.JSON(http.StatusCreated, SessionResponse{User: toResponse(&user), Token: token})
 	}
 	return c.JSON(http.StatusCreated, toResponse(&user))
 }
@@ -102,15 +118,19 @@ func (h *Handler) login(c echo.Context) error {
 		return err
 	}
 	_ = h.q.DeleteExpiredSessions(ctx) // opportunistic cleanup
-	if err := h.startSession(c, user.ID); err != nil {
+	token, err := h.startSession(c, user.ID, in.TokenAuth)
+	if err != nil {
 		return err
+	}
+	if token != "" {
+		return c.JSON(http.StatusOK, SessionResponse{User: toResponse(&user), Token: token})
 	}
 	return c.JSON(http.StatusOK, toResponse(&user))
 }
 
 func (h *Handler) logout(c echo.Context) error {
-	if cookie, err := c.Cookie(CookieName); err == nil && cookie.Value != "" {
-		_ = h.q.DeleteSession(c.Request().Context(), HashToken(cookie.Value))
+	if token, _ := requestToken(c); token != "" {
+		_ = h.q.DeleteSession(c.Request().Context(), HashToken(token))
 	}
 	c.SetCookie(&http.Cookie{
 		Name:     CookieName,
@@ -129,10 +149,13 @@ func (h *Handler) me(c echo.Context) error {
 	return c.JSON(http.StatusOK, toResponse(CurrentUser(c)))
 }
 
-func (h *Handler) startSession(c echo.Context, userID uuid.UUID) error {
+// startSession creates a session row. With tokenAuth the raw token is
+// returned for the response body and no cookie is set; otherwise it is set
+// as an httpOnly cookie and "" is returned.
+func (h *Handler) startSession(c echo.Context, userID uuid.UUID, tokenAuth bool) (string, error) {
 	token, hash, err := NewToken()
 	if err != nil {
-		return err
+		return "", err
 	}
 	expires := time.Now().Add(SessionDuration)
 	if err := h.q.CreateSession(c.Request().Context(), dbgen.CreateSessionParams{
@@ -140,7 +163,10 @@ func (h *Handler) startSession(c echo.Context, userID uuid.UUID) error {
 		UserID:    userID,
 		ExpiresAt: expires,
 	}); err != nil {
-		return err
+		return "", err
+	}
+	if tokenAuth {
+		return token, nil
 	}
 	c.SetCookie(&http.Cookie{
 		Name:     CookieName,
@@ -151,5 +177,5 @@ func (h *Handler) startSession(c echo.Context, userID uuid.UUID) error {
 		Secure:   h.secure,
 		SameSite: http.SameSiteLaxMode,
 	})
-	return nil
+	return "", nil
 }

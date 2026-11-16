@@ -47,6 +47,7 @@ gor g mailer <name>           # SMTP email + Mailpit dev catcher
 gor g uploads                 # disk storage + upload control for `file` fields
 gor g design swiss            # design pack: theme tokens + styled kit (no native controls)
 gor g layout tabs|dashboard   # app shell for the signed-in area (needs design + auth)
+gor g mobile [--org com.x]    # Flutter app in mobile/; resources then also emit Dart (model, repository, flutter_bloc cubits, pages)
 ```
 
 Dependencies between generators: `--protected` needs `g auth` first;
@@ -54,6 +55,15 @@ Dependencies between generators: `--protected` needs `g auth` first;
 `g auth-emails` needs auth (and sets up the mailer itself). Generation
 order is otherwise free — `g auth` retrofits earlier realtime/uploads
 endpoints behind auth automatically.
+Resources generated before `g mobile` adopt their Dart code via `gor g sync <name>`.
+`g auth` + `g mobile` (either order) also generate the mobile session flow:
+AuthGate login screen, SessionCubit, token in secure storage sent as
+`Authorization: Bearer` (same server session rows as the cookie; login/register
+take `tokenAuth: true`). `--protected` resources work on mobile with auth.
+Run the app with `gor mobile dev [-d <device>] [--api-url <url>]` (auto-picks
+API_URL: localhost / 10.0.2.2 on the Android emulator / LAN IP for a phone);
+the API must be running (`gor dev`). Mobile Dart files follow the same
+hash-skip rule: hand-edited files are listed, not clobbered.
 
 ## Database
 

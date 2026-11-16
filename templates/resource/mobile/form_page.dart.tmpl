@@ -1,0 +1,173 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '{{.Name}}.dart';
+import '{{.Name}}_form_cubit.dart';
+import '{{.Plural}}_repository.dart';
+
+class {{.Pascal}}FormPage extends StatelessWidget {
+  const {{.Pascal}}FormPage({super.key, this.id});
+
+  /// Null creates a new {{.HumanLower}}; an id edits the existing one.
+  final String? id;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => {{.Pascal}}FormCubit({{.PluralPascal}}Repository(), id: id),
+      child: _{{.Pascal}}FormView(editing: id != null),
+    );
+  }
+}
+
+class _{{.Pascal}}FormView extends StatefulWidget {
+  const _{{.Pascal}}FormView({required this.editing});
+
+  final bool editing;
+
+  @override
+  State<_{{.Pascal}}FormView> createState() => _{{.Pascal}}FormViewState();
+}
+
+class _{{.Pascal}}FormViewState extends State<_{{.Pascal}}FormView> {
+  final _formKey = GlobalKey<FormState>();
+{{- range .Fields}}
+{{- if eq .Input "checkbox"}}
+  bool _{{.TSName}} = false;
+{{- else}}
+  final _{{.TSName}}Controller = TextEditingController();
+{{- end}}
+{{- end}}
+  var _populated = false;
+
+  @override
+  void dispose() {
+{{- range .Fields}}
+{{- if ne .Input "checkbox"}}
+    _{{.TSName}}Controller.dispose();
+{{- end}}
+{{- end}}
+    super.dispose();
+  }
+
+  void _populate({{.Pascal}} item) {
+{{- range .Fields}}
+{{- if eq .Input "checkbox"}}
+    _{{.TSName}} = {{.DartInit}};
+{{- else}}
+    _{{.TSName}}Controller.text = {{.DartInit}};
+{{- end}}
+{{- end}}
+  }
+
+  {{.Pascal}}Input _input() => {{.Pascal}}Input(
+{{- range .Fields}}
+        {{.TSName}}: {{.DartGet}},
+{{- end}}
+      );
+
+  void _submit(BuildContext context) {
+    if (_formKey.currentState?.validate() ?? false) {
+      context.read<{{.Pascal}}FormCubit>().submit(_input());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.editing ? 'Edit {{.HumanLower}}' : 'New {{.HumanLower}}'),
+      ),
+      body: BlocConsumer<{{.Pascal}}FormCubit, {{.Pascal}}FormState>(
+        listener: (context, state) {
+          if (state is {{.Pascal}}FormSaved) {
+            Navigator.pop(context, state.item);
+            return;
+          }
+          final initial = state is {{.Pascal}}FormReady ? state.initial : null;
+          if (initial != null && !_populated) {
+            setState(() {
+              _populate(initial);
+              _populated = true;
+            });
+          }
+        },
+        builder: (context, state) {
+          if (state is {{.Pascal}}FormLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final error = state is {{.Pascal}}FormError ? state : null;
+          final saving = state is {{.Pascal}}FormSaving;
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (error != null) ...[
+                    Text(
+                      error.fields == null
+                          ? error.message
+                          : '${error.message}: ${error.fields!.entries.map((entry) => '${entry.key} ${entry.value}').join(', ')}',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+{{- range .Fields}}
+{{- if eq .Input "checkbox"}}
+                  SwitchListTile(
+                    title: const Text('{{.Label}}'),
+                    contentPadding: EdgeInsets.zero,
+                    value: _{{.TSName}},
+                    onChanged: (value) => setState(() => _{{.TSName}} = value),
+                  ),
+{{- else}}
+                  TextFormField(
+                    controller: _{{.TSName}}Controller,
+                    decoration: const InputDecoration(
+                      labelText: '{{.Label}}',
+{{- if eq .Input "datetime-local"}}
+                      hintText: '2026-01-31T12:00',
+{{- end}}
+                    ),
+{{- if eq .Input "textarea"}}
+                    maxLines: 4,
+{{- end}}
+{{- if eq .Input "number"}}
+                    keyboardType: TextInputType.number,
+                    validator: (value) => value != null &&
+                            value.isNotEmpty &&
+                            int.tryParse(value) == null
+                        ? 'Enter a whole number'
+                        : null,
+{{- else if eq .Input "datetime-local"}}
+                    validator: (value) =>
+                        value == null || DateTime.tryParse(value) == null
+                            ? 'Enter a valid date and time'
+                            : null,
+{{- else if .Required}}
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Required'
+                        : null,
+{{- end}}
+                  ),
+{{- end}}
+                  const SizedBox(height: 12),
+{{- end}}
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: saving ? null : () => _submit(context),
+                    child: Text(saving ? 'Saving…' : 'Save'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

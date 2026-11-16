@@ -42,6 +42,7 @@ type Mapping struct {
 	GoPtr    string // pointer Go type, used for PATCH inputs (sqlc narg params)
 	TS       string // TypeScript type in the API client
 	Zod      string // zod schema expression for the form
+	Dart     string // Dart type in the generated mobile model
 	Input    Input  // form widget
 	Required bool   // whether the create input gets validate:"required"
 }
@@ -53,6 +54,7 @@ var mappings = map[Type]Mapping{
 		GoPtr:    "*string",
 		TS:       "string",
 		Zod:      `z.string().min(1, "Required")`,
+		Dart:     "String",
 		Input:    InputText,
 		Required: true,
 	},
@@ -62,6 +64,7 @@ var mappings = map[Type]Mapping{
 		GoPtr:    "*string",
 		TS:       "string",
 		Zod:      `z.string()`,
+		Dart:     "String",
 		Input:    InputTextarea,
 		Required: false,
 	},
@@ -71,6 +74,7 @@ var mappings = map[Type]Mapping{
 		GoPtr:    "*int32",
 		TS:       "number",
 		Zod:      `z.number({ invalid_type_error: "Must be a number" }).int()`,
+		Dart:     "int",
 		Input:    InputNumber,
 		Required: false,
 	},
@@ -80,6 +84,7 @@ var mappings = map[Type]Mapping{
 		GoPtr:    "*int64",
 		TS:       "number",
 		Zod:      `z.number({ invalid_type_error: "Must be a number" }).int()`,
+		Dart:     "int",
 		Input:    InputNumber,
 		Required: false,
 	},
@@ -89,6 +94,7 @@ var mappings = map[Type]Mapping{
 		GoPtr:    "*bool",
 		TS:       "boolean",
 		Zod:      `z.boolean()`,
+		Dart:     "bool",
 		Input:    InputCheckbox,
 		Required: false,
 	},
@@ -98,6 +104,7 @@ var mappings = map[Type]Mapping{
 		GoPtr:    "*string",
 		TS:       "string",
 		Zod:      `z.string().regex(/^-?\d+(\.\d+)?$/, "Must be a number")`,
+		Dart:     "String",
 		Input:    InputText,
 		Required: true,
 	},
@@ -107,6 +114,7 @@ var mappings = map[Type]Mapping{
 		GoPtr:    "*time.Time",
 		TS:       "string",
 		Zod:      `z.string().min(1, "Required")`,
+		Dart:     "DateTime",
 		Input:    InputDatetime,
 		Required: true,
 	},
@@ -116,6 +124,7 @@ var mappings = map[Type]Mapping{
 		GoPtr:    "*uuid.UUID",
 		TS:       "string",
 		Zod:      `z.string().uuid("Must be a UUID")`,
+		Dart:     "String",
 		Input:    InputText,
 		Required: true,
 	},
@@ -125,6 +134,7 @@ var mappings = map[Type]Mapping{
 		GoPtr:    "*uuid.UUID",
 		TS:       "string",
 		Zod:      `z.string().uuid("Must be a UUID")`,
+		Dart:     "String",
 		Input:    InputText,
 		Required: true,
 	},
@@ -134,6 +144,7 @@ var mappings = map[Type]Mapping{
 		GoPtr:    "*string",
 		TS:       "string",
 		Zod:      `z.string()`,
+		Dart:     "String",
 		Input:    InputFile,
 		Required: false,
 	},

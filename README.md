@@ -9,6 +9,9 @@ A Rails-style CLI for full-stack **Go + React** apps.
   React Hook Form + Zod, Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com).
   No server-rendered templates.
 - **Production:** one Go binary that serves the API *and* the embedded React build.
+- **Mobile (optional):** a Flutter app via `gor g mobile` — resources then
+  also generate their Dart side (models, repositories, flutter_bloc cubits,
+  CRUD pages), kept in sync by the same schema-change commands.
 
 Generated code is plain, readable Go and TypeScript that you own. No runtime
 framework layer, no reflection magic — every template lives in [templates/](templates/)
@@ -62,6 +65,7 @@ pages at `/posts`, with validation on both sides.
 | [Realtime](docs/realtime.md) | `g realtime` | SSE + Postgres NOTIFY, live-updating pages |
 | [Email](docs/mailer.md) | `g mailer` | SMTP mailers, templates, Mailpit dev catcher |
 | [File uploads](docs/uploads.md) | `g uploads` | disk storage, upload control, `file` fields |
+| [Mobile](docs/mobile.md) | `g mobile`, `mobile dev` | Flutter app (iOS + Android): models, repositories, cubits, CRUD pages |
 | [Observability](docs/observability.md) | `g observability` | Sentry-compatible error reports, Prometheus /metrics |
 | [Design & layouts](docs/design.md) | `g design`, `g layout` | design packs (theme + styled kit), tabbed or sidebar app shells |
 | [Deployment](docs/deployment.md) | `build`, `build --image` | single binary, Docker image, worker, runtime config |

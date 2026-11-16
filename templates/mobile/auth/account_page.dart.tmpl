@@ -1,0 +1,57 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'session_cubit.dart';
+
+/// The signed-in user's details and sign-out. Pushed from the home screen
+/// nav with the session cubit passed via BlocProvider.value.
+class AccountPage extends StatelessWidget {
+  const AccountPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Account')),
+      body: BlocBuilder<SessionCubit, SessionState>(
+        builder: (context, state) {
+          if (state is! SignedIn) {
+            return const SizedBox.shrink(); // gate is about to show login
+          }
+          final user = state.user;
+          return ListView(
+            children: [
+              if (user.name.isNotEmpty)
+                ListTile(
+                  title: const Text('Name'),
+                  subtitle: Text(user.name),
+                ),
+              ListTile(
+                title: const Text('Email'),
+                subtitle: Text(user.email),
+              ),
+              ListTile(
+                title: const Text('Role'),
+                subtitle: Text(user.role),
+              ),
+              ListTile(
+                title: const Text('Member since'),
+                subtitle: Text(user.createdAt.toLocal().toString()),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: FilledButton.tonal(
+                  onPressed: () async {
+                    final navigator = Navigator.of(context);
+                    await context.read<SessionCubit>().signOut();
+                    navigator.popUntil((route) => route.isFirst);
+                  },
+                  child: const Text('Sign out'),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
