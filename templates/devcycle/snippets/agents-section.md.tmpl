@@ -1,0 +1,23 @@
+## Verify your changes (the development cycle)
+
+Every change gets verified locally before it is called done — deterministic
+checks first, then the running app for anything user-facing.
+
+```bash
+go build ./... && go test ./...   # backend: compile + tests
+(cd web && npx tsc -b)            # web: strict typecheck
+{{- if .HasMobile}}
+make mobile-test                  # mobile: flutter analyze + flutter test
+{{- end}}
+make test-all                     # everything at once
+```
+
+- Changed web UI? Drive the affected route in a browser against `gor dev`
+  (routes in `docs/feature-map.md`).
+{{- if .HasMobile}}
+- Changed a mobile screen or flow? Run the app on a simulator and drive the
+  flow (`docs/feature-map.md` says how to reach every feature).
+{{- end}}
+- Corrected twice for the same mistake? Turn the correction into a
+  deterministic check (lint rule, analyzer option, test) instead of more
+  prose here.

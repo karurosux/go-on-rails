@@ -1,0 +1,16 @@
+
+# Verification (gor g devcycle)
+.PHONY: web-test test-all{{if .HasMobile}} mobile-test{{end}}
+
+web-test: ## Strict typecheck of the frontend
+	cd web && npx tsc -b
+{{if .HasMobile}}
+mobile-test: ## flutter analyze + flutter test
+	cd mobile && flutter analyze && flutter test
+{{end}}
+test-all: ## Every package's checks: backend, web{{if .HasMobile}}, mobile{{end}}
+	$(MAKE) test
+	$(MAKE) web-test
+{{- if .HasMobile}}
+	$(MAKE) mobile-test
+{{- end}}

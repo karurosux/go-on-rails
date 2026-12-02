@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Seeds the deterministic E2E account for the Patrol suite (make mobile-e2e).
+# Idempotent: safe to run before every suite. Local dev stack only.
+set -euo pipefail
+
+API="${API_URL:-http://localhost:8080}"
+EMAIL="e2e@{{.AppName}}.test"
+PASSWORD="e2e-password-123"
+
+if ! curl -s -o /dev/null --max-time 3 "$API/api/healthz" && \
+   ! curl -s -o /dev/null --max-time 3 "$API/api/health"; then
+  echo "E2E seed: API not reachable at $API — start 'make dev' first." >&2
+  exit 1
+fi
+
+# Register (an already-existing account is fine).
+curl -s -o /dev/null -X POST "$API/api/auth/register" \
+  -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"name\":\"E2E Tech\",\"tokenAuth\":true}" || true
+{{if .HasAuthEmails}}
+# Email verification is required (gor g auth-emails); the real flow needs the
+# Mailpit link, so mark the account verified directly in the dev DB.
+DB_URL=$(grep -m1 '^DATABASE_URL=' .env | cut -d= -f2-)
+DB_NAME=$(printf '%s' "$DB_URL" | sed -E 's|.*/([^/?]+).*|\1|')
+docker compose exec -T db psql -U postgres -d "$DB_NAME" -qc \
+  "UPDATE users SET email_verified_at = now() WHERE email = '$EMAIL' AND email_verified_at IS NULL;"
+{{end}}
+# Make sure the account can sign in.
+TOKEN=$(curl -s -X POST "$API/api/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"tokenAuth\":true}" \
+  | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+if [ -z "$TOKEN" ]; then
+  echo "E2E seed: login failed for $EMAIL" >&2
+  exit 1
+fi
+
+echo "E2E seed ready: $EMAIL"

@@ -1,0 +1,14 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:patrol/patrol.dart';
+
+import 'package:{{.DartPackage}}/main.dart' as app;
+
+import 'helpers.dart';
+
+void main() {
+  patrolTest('seeded account signs in', ($) async {
+    await app.main();
+    await signIn($);
+    expect($('Sign in').exists, isFalse);
+  });
+}

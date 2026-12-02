@@ -1,0 +1,7 @@
+
+# Mobile E2E (gor g devcycle)
+.PHONY: mobile-e2e
+mobile-e2e: ## Patrol E2E on a booted simulator (needs `make dev` running; ARGS="-d <device id>")
+	./scripts/e2e-seed.sh
+	-xcrun simctl privacy booted grant camera {{.IOSBundleID}} 2>/dev/null
+	cd mobile && patrol test --dart-define=FAKE_CAMERA=true $(ARGS)

@@ -1,0 +1,28 @@
+import 'package:flutter/material.dart';
+import 'package:patrol/patrol.dart';
+
+/// The deterministic account `scripts/e2e-seed.sh` creates before each run.
+const e2eEmail = 'e2e@{{.AppName}}.test';
+const e2ePassword = 'e2e-password-123';
+
+/// Signs in through the real login page. Call right after `app.main()`.
+/// No-op when a kept session already shows the app shell.
+Future<void> signIn(PatrolIntegrationTester $) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 30));
+  while (DateTime.now().isBefore(deadline)) {
+    await $.pump(const Duration(milliseconds: 250));
+    if (!$('Sign in').exists) return; // already signed in
+    if ($(TextField).exists) break;
+  }
+  // The login form's two text fields: email, then password.
+  await $.enterText($(TextField).at(0), e2eEmail);
+  await $.enterText($(TextField).at(1), e2ePassword);
+  await $('Sign in').tap();
+  // Signed in once the login button is gone.
+  final gone = DateTime.now().add(const Duration(seconds: 20));
+  while (DateTime.now().isBefore(gone)) {
+    await $.pump(const Duration(milliseconds: 250));
+    if (!$('Sign in').exists) return;
+  }
+  throw StateError('Sign in did not complete within 20s');
+}

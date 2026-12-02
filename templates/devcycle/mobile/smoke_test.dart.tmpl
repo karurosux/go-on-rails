@@ -1,0 +1,23 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:patrol/patrol.dart';
+
+import 'package:{{.DartPackage}}/main.dart' as app;
+
+void main() {
+  patrolTest('app boots to its entry screen', ($) async {
+    await app.main();
+
+    // Poll instead of pumpAndSettle: spinners and streams can keep the tree
+    // from ever settling.
+    final deadline = DateTime.now().add(const Duration(seconds: 30));
+    while (DateTime.now().isBefore(deadline)) {
+      await $.pump(const Duration(milliseconds: 250));
+{{- if .HasMobileAuth}}
+      // Fresh install shows the login page; a stored session skips past it.
+      if ($('Sign in').exists) return;
+{{- end}}
+      if ($(Scaffold).exists) return;
+    }
+    fail('No entry screen appeared within 30s');
+  });
+}

@@ -1,0 +1,23 @@
+# Feature map
+
+How to reach every user-facing feature of {{.AppName}}, for verifying
+changes by driving the real app (a browser against `gor dev`). Agents read
+this before testing a flow; update it whenever a flow or route changes.
+
+> Stub scaffolded by gor — replace the examples with the app's real routes
+> and flows. Keep entries short: where the feature lives, how a user
+> reaches it, and what proves it works.
+
+## Web app (`web/`)
+
+Served by the Go binary; dev at `http://localhost:5173` (`gor dev`).
+
+- `/` — <what the landing shows>
+- <route> — <feature, and how to exercise it>
+
+## Backend (`internal/`)
+
+API at `http://localhost:8080` (`gor dev`). Server-enforced rules worth
+probing after changes:
+
+- <rule> — <endpoint + expected refusal/acceptance>

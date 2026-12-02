@@ -1,0 +1,58 @@
+# Creates the RunnerUITests target Patrol needs (one-time; idempotent).
+# Run from mobile/: ruby scripts/add_ios_uitests_target.rb
+# Needs the xcodeproj gem (ships with CocoaPods).
+require 'xcodeproj'
+
+project_path = 'ios/Runner.xcodeproj'
+project = Xcodeproj::Project.open(project_path)
+
+if project.targets.any? { |t| t.name == 'RunnerUITests' }
+  puts 'RunnerUITests target already exists'
+  exit 0
+end
+
+runner = project.targets.find { |t| t.name == 'Runner' }
+abort 'Runner target not found' unless runner
+
+bundle_id = runner.build_configurations
+  .map { |c| c.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] }
+  .compact.first
+abort 'Could not read Runner bundle id' unless bundle_id
+deployment = runner.build_configurations
+  .map { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] }
+  .compact.first || '13.0'
+
+target = project.new_target(:ui_test_bundle, 'RunnerUITests', :ios, deployment)
+target.add_dependency(runner)
+
+target.build_configurations.each do |config|
+  config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = "#{bundle_id}.RunnerUITests"
+  config.build_settings['PRODUCT_NAME'] = 'RunnerUITests'
+  config.build_settings['TEST_TARGET_NAME'] = 'Runner'
+  config.build_settings['GENERATE_INFOPLIST_FILE'] = 'YES'
+  config.build_settings['CURRENT_PROJECT_VERSION'] = '1'
+  config.build_settings['MARKETING_VERSION'] = '1.0'
+  config.build_settings['CODE_SIGN_STYLE'] = 'Automatic'
+end
+
+group = project.main_group.new_group('RunnerUITests', 'RunnerUITests')
+file_ref = group.new_file('RunnerUITests.m')
+target.source_build_phase.add_file_reference(file_ref)
+
+project.save
+puts 'RunnerUITests target added'
+
+scheme_dir = Xcodeproj::XCScheme.shared_data_dir(project_path)
+scheme_path = File.join(scheme_dir, 'Runner.xcscheme')
+abort "Scheme not found: #{scheme_path}" unless File.exist?(scheme_path)
+
+scheme = Xcodeproj::XCScheme.new(scheme_path)
+already = scheme.test_action.testables.any? do |t|
+  t.buildable_references.any? { |r| r.target_name == 'RunnerUITests' }
+end
+unless already
+  testable = Xcodeproj::XCScheme::TestAction::TestableReference.new(target)
+  scheme.test_action.add_testable(testable)
+  scheme.save!
+  puts 'Runner scheme updated with RunnerUITests testable'
+end
