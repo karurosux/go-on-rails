@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.2
+
+- `gor --version` now reports the real module version stamped by
+  `go install` instead of a hardcoded string that had been stuck at 0.3.0.
+
 ## v0.6.0
 
 - `gor g devcycle`: installs the verification-first development cycle —
