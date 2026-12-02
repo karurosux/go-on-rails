@@ -39,6 +39,7 @@ func init() {
 				{"skill/DESIGN_SWISS_SKILL.md", "gor-design-swiss"},
 				{"skill/LAYOUT_TABS_SKILL.md", "gor-layout-tabs"},
 				{"skill/LAYOUT_DASHBOARD_SKILL.md", "gor-layout-dashboard"},
+				{"skill/DEVCYCLE_SKILL.md", "gor-devcycle"},
 			}
 			for _, s := range skills {
 				content, err := templates.FS.ReadFile(s.source)

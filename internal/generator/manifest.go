@@ -16,8 +16,9 @@ import (
 // user has edited (detected via content hashes).
 type Manifest struct {
 	Version   int                 `json:"version"`
-	Design    string              `json:"design,omitempty"` // installed design pack (e.g. "swiss")
-	Layout    string              `json:"layout,omitempty"` // installed app layout ("tabs" | "dashboard")
+	Design    string              `json:"design,omitempty"`   // installed design pack (e.g. "swiss")
+	Layout    string              `json:"layout,omitempty"`   // installed app layout ("tabs" | "dashboard")
+	DevCycle  string              `json:"devcycle,omitempty"` // installed dev-cycle version ("v1")
 	Resources []*ManifestResource `json:"resources"`
 }
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.6.0
+
+- `gor g devcycle`: installs the verification-first development cycle —
+  `docs/feature-map.md` stub, `web-test`/`test-all` Makefile targets, the
+  "Verify your changes (the development cycle)" AGENTS.md section (all
+  sentinel-guarded and idempotent), and, for apps with `mobile/`, a Patrol
+  E2E harness (seeded account script, iOS UI-test-target script, Android
+  instrumentation, `make mobile-e2e` with a fake-camera define). New
+  scaffolds ship the feature map, verify targets and cycle section out of
+  the box; `gor skills install` now also delivers a `gor-devcycle` skill.
+
 ## v0.5.0
 
 - Mobile auth: `gor g auth` + `gor g mobile` (either order) generate the

@@ -1,6 +1,6 @@
 IMAGE ?= {{.AppName}}:latest
 
-.PHONY: dev build test image image-run image-push db-setup db-reset db-migrate db-rollback db-status
+.PHONY: dev build test web-test test-all image image-run image-push db-setup db-reset db-migrate db-rollback db-status
 
 dev: ## Run the Go server (Air) and Vite together
 	gor dev
@@ -10,6 +10,13 @@ build: ## Build one production binary with the frontend embedded
 
 test: ## Run backend tests
 	go test ./...
+
+web-test: ## Strict typecheck of the frontend
+	cd web && npx tsc -b
+
+test-all: ## Every package's checks: backend, web
+	$(MAKE) test
+	$(MAKE) web-test
 
 image: ## Build the production Docker image (override tag with IMAGE=...)
 	gor build --tag $(IMAGE)

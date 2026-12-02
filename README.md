@@ -67,6 +67,7 @@ pages at `/posts`, with validation on both sides.
 | [File uploads](docs/uploads.md) | `g uploads` | disk storage, upload control, `file` fields |
 | [Mobile](docs/mobile.md) | `g mobile`, `mobile dev` | Flutter app (iOS + Android): models, repositories, cubits, CRUD pages |
 | [Observability](docs/observability.md) | `g observability` | Sentry-compatible error reports, Prometheus /metrics |
+| [Dev cycle](docs/devcycle.md) | `g devcycle` | verification-first workflow: feature map, verify targets, mobile E2E (Patrol) |
 | [Design & layouts](docs/design.md) | `g design`, `g layout` | design packs (theme + styled kit), tabbed or sidebar app shells |
 | [Deployment](docs/deployment.md) | `build`, `build --image` | single binary, Docker image, worker, runtime config |
 | [AI agents](docs/ai.md) | `skills install` | AGENTS.md in every app, installable Claude Code skill |

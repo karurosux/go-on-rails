@@ -370,6 +370,25 @@ func init() {
 	}
 	modelCmd.Flags().BoolVar(&modelForce, "force", false, "overwrite existing files")
 
+	var devcycleForce bool
+	devcycleCmd := &cobra.Command{
+		Use:   "devcycle",
+		Short: "Install the verification-first dev cycle (feature map, verify targets, AGENTS.md section)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			root, err := project.Root()
+			if err != nil {
+				return err
+			}
+			app, err := project.AppName(root)
+			if err != nil {
+				return err
+			}
+			return generator.DevCycle(root, app, devcycleForce)
+		},
+	}
+	devcycleCmd.Flags().BoolVar(&devcycleForce, "force", false, "overwrite existing files")
+
 	var obsForce bool
 	obsCmd := &cobra.Command{
 		Use:   "observability",
@@ -444,6 +463,7 @@ func init() {
 	generateCmd.AddCommand(jobCmd)
 	generateCmd.AddCommand(realtimeCmd)
 	generateCmd.AddCommand(obsCmd)
+	generateCmd.AddCommand(devcycleCmd)
 	generateCmd.AddCommand(mailerCmd)
 	generateCmd.AddCommand(uploadsCmd)
 	generateCmd.AddCommand(syncCmd)

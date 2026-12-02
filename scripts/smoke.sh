@@ -28,6 +28,11 @@ go mod tidy
 echo "==> generators"
 "$GOR" g realtime
 "$GOR" g observability
+"$GOR" g devcycle
+grep -q "test-all:" Makefile || { echo "devcycle: Makefile missing test-all"; exit 1; }
+grep -q "(the development cycle)" AGENTS.md || { echo "devcycle: AGENTS.md missing cycle section"; exit 1; }
+test -f docs/feature-map.md || { echo "devcycle: docs/feature-map.md missing"; exit 1; }
+"$GOR" g devcycle   # idempotent second run
 "$GOR" g auth
 "$GOR" g auth-emails
 "$GOR" g design swiss

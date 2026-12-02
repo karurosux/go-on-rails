@@ -23,6 +23,7 @@ gor g realtime        # SSE + Postgres NOTIFY, React hooks
 gor g mailer welcome  # SMTP email + Mailpit dev catcher
 gor g uploads         # file storage + upload control (field type: file)
 gor g observability   # error reports (SENTRY_DSN) + Prometheus /metrics
+gor g devcycle        # verification cycle: feature map + verify targets
 ```
 
 Field types: `string text int bigint bool decimal timestamp uuid references file`.
@@ -53,13 +54,22 @@ gor db setup     # Docker Postgres + migrate   (reset wipes; seed runs cmd/seed)
 gor build        # production binary (bin/{{.AppName}}); --image for Docker
 ```
 
-## Verify your changes
+## Verify your changes (the development cycle)
+
+Every change gets verified locally before it is called done — deterministic
+checks first, then the running app for anything user-facing.
 
 ```bash
-go test ./...                 # backend tests
-(cd web && npx tsc -b)        # strict typecheck of the frontend
-go build ./...                # compile check
+go build ./... && go test ./...   # backend: compile + tests
+(cd web && npx tsc -b)            # web: strict typecheck
+make test-all                     # everything at once
 ```
+
+- Changed web UI? Drive the affected route in a browser against `gor dev`
+  (routes in `docs/feature-map.md`).
+- Corrected twice for the same mistake? Turn the correction into a
+  deterministic check (lint rule, analyzer option, test) instead of more
+  prose here.
 
 ## Layout
 
