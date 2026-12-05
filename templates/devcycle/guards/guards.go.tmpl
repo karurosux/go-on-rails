@@ -1,0 +1,233 @@
+// Package guards is this app's guard mechanism: deterministic checks over
+// the source tree, written as code. Every guard runs as part of
+// `go test ./...` — and therefore `make test-all` — so a violation is a
+// red build, not a reminder.
+//
+// Add guards to rules.go. When the same correction is made twice, it
+// becomes a guard here instead of another line of prose in a rules file.
+package guards
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+)
+
+// A Violation is one place in the tree where a guard's rule is broken.
+type Violation struct {
+	File string // path relative to the app root
+	Line int    // 1-based; 0 when the violation is not line-scoped
+	Text string // the offending line, or a description of the violation
+}
+
+// A Guard is one deterministic rule about this codebase.
+type Guard struct {
+	Name  string                                 // short kebab-case id, shown on failure
+	Why   string                                 // the mistake this prevents, one line
+	Check func(root string) ([]Violation, error) // pure: reads the tree, reports violations
+}
+
+// Forbid builds a Check that flags every line matching pattern (a regular
+// expression) in files whose root-relative path matches any include glob
+// and none of the exclude globs. Globs use '/', with '*' matching within
+// one path segment and '**' matching any depth:
+//
+//	Forbid(`\bfetch\(`, []string{"web/src/**/*.ts", "web/src/**/*.tsx"}, "web/src/api/**")
+func Forbid(pattern string, include []string, exclude ...string) func(string) ([]Violation, error) {
+	re := regexp.MustCompile(pattern)
+	inc := compileGlobs(include)
+	exc := compileGlobs(exclude)
+	return func(root string) ([]Violation, error) {
+		var vs []Violation
+		err := WalkSources(root, func(rel, abs string) error {
+			if !matchAny(inc, rel) || matchAny(exc, rel) {
+				return nil
+			}
+			raw, err := os.ReadFile(abs)
+			if err != nil {
+				return err
+			}
+			for i, line := range strings.Split(string(raw), "\n") {
+				if re.MatchString(line) {
+					vs = append(vs, Violation{File: rel, Line: i + 1, Text: strings.TrimSpace(line)})
+				}
+			}
+			return nil
+		})
+		return vs, err
+	}
+}
+
+// skipDirs are never scanned: dependencies, build output, VCS state.
+var skipDirs = map[string]bool{
+	".git":              true,
+	".gor":              true,
+	"node_modules":      true,
+	"dist":              true,
+	"build":             true,
+	"test-results":      true,
+	"playwright-report": true,
+}
+
+// WalkSources visits every source file under root (skipping skipDirs),
+// calling fn with the slash-separated root-relative path and the absolute
+// path. Custom checks can build on it directly.
+func WalkSources(root string, fn func(rel, abs string) error) error {
+	return filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if skipDirs[d.Name()] {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		rel, err := filepath.Rel(root, p)
+		if err != nil {
+			return err
+		}
+		return fn(filepath.ToSlash(rel), p)
+	})
+}
+
+// Root finds the app root: the nearest parent directory holding go.mod.
+func Root() (string, error) {
+	dir, err := os.Getwd()
+	if err != nil {
+		return "", err
+	}
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			return dir, nil
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "", os.ErrNotExist
+		}
+		dir = parent
+	}
+}
+
+// An Action is one rule about what tool calls the AI may make. Actions are
+// evaluated by the PreToolUse hook (guards/hook) BEFORE every file edit or
+// shell command the AI attempts: a non-empty Block reason refuses the call
+// at the harness level, so these guards prevent rather than catch.
+type Action struct {
+	Name  string                                        // short kebab-case id, shown on refusal
+	Why   string                                        // the risk this prevents, one line
+	Block func(tool string, input map[string]any) string // reason to refuse, "" to allow
+}
+
+// ProtectPaths blocks any edit or write to a path matching the globs.
+func ProtectPaths(globs ...string) func(string, map[string]any) string {
+	res := compileGlobs(globs)
+	return func(tool string, input map[string]any) string {
+		if !isEditTool(tool) {
+			return ""
+		}
+		if p := inputPath(input); p != "" && matchAny(res, p) {
+			return "editing " + p + " is blocked"
+		}
+		return ""
+	}
+}
+
+// ProtectExisting blocks modifying files matching the globs that already
+// exist; creating a new file at a matching path stays allowed.
+func ProtectExisting(globs ...string) func(string, map[string]any) string {
+	res := compileGlobs(globs)
+	return func(tool string, input map[string]any) string {
+		if !isEditTool(tool) {
+			return ""
+		}
+		p := inputPath(input)
+		if p == "" || !matchAny(res, p) {
+			return ""
+		}
+		root, err := Root()
+		if err != nil {
+			return ""
+		}
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(p))); err == nil {
+			return "modifying the existing file " + p + " is blocked"
+		}
+		return ""
+	}
+}
+
+// ForbidCommands blocks shell commands matching pattern (a regular
+// expression evaluated against the whole command line).
+func ForbidCommands(pattern string) func(string, map[string]any) string {
+	re := regexp.MustCompile(pattern)
+	return func(tool string, input map[string]any) string {
+		if tool != "Bash" {
+			return ""
+		}
+		if cmd, _ := input["command"].(string); cmd != "" && re.MatchString(cmd) {
+			return "command blocked: " + cmd
+		}
+		return ""
+	}
+}
+
+func isEditTool(tool string) bool {
+	return tool == "Edit" || tool == "Write" || tool == "NotebookEdit"
+}
+
+// inputPath extracts the tool call's file path, root-relative and
+// slash-separated when it lies inside the app.
+func inputPath(input map[string]any) string {
+	p, _ := input["file_path"].(string)
+	if p == "" {
+		return ""
+	}
+	if root, err := Root(); err == nil {
+		if r, err := filepath.Rel(root, p); err == nil && !strings.HasPrefix(r, "..") {
+			return filepath.ToSlash(r)
+		}
+	}
+	return filepath.ToSlash(p)
+}
+
+func compileGlobs(globs []string) []*regexp.Regexp {
+	res := make([]*regexp.Regexp, 0, len(globs))
+	for _, g := range globs {
+		res = append(res, globRe(g))
+	}
+	return res
+}
+
+func matchAny(res []*regexp.Regexp, s string) bool {
+	for _, re := range res {
+		if re.MatchString(s) {
+			return true
+		}
+	}
+	return false
+}
+
+// globRe compiles a path glob to a regexp: '**/' matches any number of
+// whole segments (including none), '**' any suffix, '*' within a segment.
+func globRe(glob string) *regexp.Regexp {
+	var b strings.Builder
+	b.WriteString("^")
+	for i := 0; i < len(glob); i++ {
+		switch {
+		case strings.HasPrefix(glob[i:], "**/"):
+			b.WriteString("(.*/)?")
+			i += 2
+		case strings.HasPrefix(glob[i:], "**"):
+			b.WriteString(".*")
+			i++
+		case glob[i] == '*':
+			b.WriteString("[^/]*")
+		default:
+			b.WriteString(regexp.QuoteMeta(string(glob[i])))
+		}
+	}
+	b.WriteString("$")
+	return regexp.MustCompile(b.String())
+}

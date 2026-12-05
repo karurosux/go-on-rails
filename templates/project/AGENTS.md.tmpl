@@ -50,26 +50,38 @@ Resource flags: `--protected` (needs auth), `--live` (needs realtime),
 
 ```bash
 gor dev          # API + Vite (+ worker if present), hot reload
+gor setup        # prepare the dev env: .env, packages, DB (idempotent)
 gor db setup     # Docker Postgres + migrate   (reset wipes; seed runs cmd/seed)
 gor build        # production binary (bin/{{.AppName}}); --image for Docker
 ```
 
 ## Verify your changes (the development cycle)
 
-Every change gets verified locally before it is called done — deterministic
-checks first, then the running app for anything user-facing.
+<!-- devcycle-section v2 -->
+
+Every change gets verified locally before it is called done — the running
+app first for anything user-facing, the deterministic unit layer last.
+
+- Changed web UI? Drive the affected route against `gor dev` (Playwright
+  MCP browser tools, or a real browser; routes in `docs/feature-map.md`),
+  then run the Playwright suite when the harness exists: `make web-e2e`.
+  A touched flow without a spec gets one in `web/e2e/` in the same change.
+- Finish with the unit layer (guards in `guards/` run as part of it when
+  installed):
 
 ```bash
-go build ./... && go test ./...   # backend: compile + tests
+go build ./... && go test ./...   # backend: compile + tests + guards
 (cd web && npx tsc -b)            # web: strict typecheck
-make test-all                     # everything at once
+make test-all                     # everything at once — the "done" gate
 ```
 
-- Changed web UI? Drive the affected route in a browser against `gor dev`
-  (routes in `docs/feature-map.md`).
-- Corrected twice for the same mistake? Turn the correction into a
-  deterministic check (lint rule, analyzer option, test) instead of more
-  prose here.
+- Corrected twice for the same mistake? Turn the correction into a guard
+  in `guards/rules.go` — code that bans the pattern, enforced by every
+  `go test ./...` — instead of more prose here. Never weaken a guard to
+  get green.
+- No inline narration comments — they restate code, drift, and mislead the
+  next reader (human or agent). Comments only for constraints the code
+  cannot express, directives, and Go doc comments on exported identifiers.
 
 ## Layout
 

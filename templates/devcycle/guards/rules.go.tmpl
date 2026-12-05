@@ -1,0 +1,16 @@
+package guards
+
+// All is this app's guard set. It starts empty on purpose: guards are
+// born from corrections, not imported wholesale. When a mistake is worth
+// never repeating, encode it here — Forbid bans a pattern in a few lines,
+// and a custom Check func can verify anything deterministic (structure,
+// freshness, invariants).
+//
+// A guard needs: Name (short id), Why (the mistake it prevents), Check.
+//
+//	{
+//		Name:  "one-http-path",
+//		Why:   "web requests go through src/api (typed client + react-query)",
+//		Check: Forbid(`\bfetch\(`, []string{"web/src/**/*.ts", "web/src/**/*.tsx"}, "web/src/api/**"),
+//	},
+var All = []Guard{}

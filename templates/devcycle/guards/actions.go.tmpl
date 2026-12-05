@@ -1,0 +1,33 @@
+package guards
+
+// Actions is this app's action-guard set: rules evaluated BEFORE every
+// file edit or shell command the AI attempts (via the PreToolUse hook in
+// guards/hook). A blocked call is refused by the harness with the reason —
+// the AI cannot skip or forget these.
+//
+// The defaults protect the enforcement layer itself and the data it
+// guards. Add app-specific actions the same way guards are added to All:
+// ProtectPaths / ProtectExisting / ForbidCommands cover the common cases,
+// and a custom Block func can decide anything from the tool name + input.
+var Actions = []Action{
+	{
+		Name:  "protect-guard-framework",
+		Why:   "the framework and hook are the enforcement layer; changing them weakens every guard",
+		Block: ProtectPaths("guards/guards.go", "guards/guards_test.go", "guards/hook/**"),
+	},
+	{
+		Name:  "protect-env",
+		Why:   ".env holds local secrets; change .env.example and re-run gor setup instead",
+		Block: ProtectPaths(".env"),
+	},
+	{
+		Name:  "immutable-migrations",
+		Why:   "applied migrations never change; schema changes are new migrations (gor g migration)",
+		Block: ProtectExisting("migrations/**/*.sql"),
+	},
+	{
+		Name:  "no-destructive-commands",
+		Why:   "history- or data-destroying commands need the user to run them personally",
+		Block: ForbidCommands(`git\s+push\s+[^|;&]*--force|git\s+reset\s+--hard|git\s+clean\s+-[a-zA-Z]*f|docker\s+compose\s+down\s+[^|;&]*-v|gor\s+db\s+reset`),
+	},
+}

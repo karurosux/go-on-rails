@@ -93,6 +93,11 @@ end-to-end generator validation (needs go, node, sqlc on PATH).
 - 2026-12-01: web E2E (Playwright) intentionally out of scope for v1 — gor
   has no browser-test precedent and the web side is typecheck-covered;
   candidate for a later `gor g e2e web`.
+- 2026-12-04: re-cut — web E2E (Playwright) is now in scope and shipped as
+  part of `gor g devcycle` itself (config, smoke + sign-in specs,
+  `make web-e2e`, shared seed script), not a separate `gor g e2e web`. The
+  cycle order changed: real-app verification (Playwright MCP + E2E suites)
+  first, unit layer last.
 - 2026-12-01: git stays read-only throughout; all changes land uncommitted.
 - 2026-12-01 (step 6): validated against gradelab-go instead of a flutter-
   create scratch app (it already had the whole cycle hand-built): the

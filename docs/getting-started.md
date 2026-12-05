@@ -37,6 +37,19 @@ Version enforcement is baked in: `go.mod` pins your Go version, and the
 frontend gets `"engines"` + `engine-strict` + `.nvmrc` pinned to your Node
 major, so the wrong toolchain fails loudly instead of mysteriously.
 
+## `gor setup`
+
+Prepares the development environment so `gor dev` just works — on a fresh
+clone of an existing gor app, after dependencies changed, or right after
+`gor new`. Idempotent: every step checks before acting, so re-running is
+always safe (generated Makefiles expose it as `make setup`).
+
+1. Required tools present (missing ones point at `gor doctor --fix`)
+2. `.env` — copied from the committed `.env.example` when missing
+3. `go mod download`
+4. `npm install` in `web/` when `node_modules` is missing
+5. Database: Docker Postgres up + migrations (the `gor db setup` path)
+
 ## `gor dev`
 
 Runs Air (Go hot reload) and Vite together with prefixed, colored output;
@@ -48,7 +61,20 @@ from `.env`), so there's no CORS in development. Editing `queries/*.sql` or
 ## `gor doctor`
 
 Checks every external tool (`sqlc`, `goose`, `air`, `node`/`npm`, Docker)
-with install instructions for anything missing.
+with install instructions for anything missing — the command shown matches
+your platform's package manager (brew, apt, dnf, pacman, apk, winget), and
+the Go tools use `go install`.
+
+```bash
+gor doctor        # report only
+gor doctor --fix  # install the missing required tools, then re-check
+```
+
+`--fix` installs with your package manager (it may ask for your sudo
+password) and `go install`; optional tools (Docker, Flutter) are reported
+but never auto-installed. If a `go install` tool is still "missing" after
+the fix, the usual cause is `$(go env GOPATH)/bin` not being on PATH —
+doctor detects that and prints the export line to add.
 
 ## Styling & theming
 

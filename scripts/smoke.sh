@@ -32,7 +32,18 @@ echo "==> generators"
 grep -q "test-all:" Makefile || { echo "devcycle: Makefile missing test-all"; exit 1; }
 grep -q "(the development cycle)" AGENTS.md || { echo "devcycle: AGENTS.md missing cycle section"; exit 1; }
 test -f docs/feature-map.md || { echo "devcycle: docs/feature-map.md missing"; exit 1; }
+grep -q "web-e2e:" Makefile || { echo "devcycle: Makefile missing web-e2e"; exit 1; }
+test -f web/playwright.config.ts || { echo "devcycle: playwright.config.ts missing"; exit 1; }
+test -f web/e2e/smoke.spec.ts || { echo "devcycle: web/e2e/smoke.spec.ts missing"; exit 1; }
+test -f guards/guards.go || { echo "devcycle: guards/guards.go missing"; exit 1; }
+test -f guards/rules.go || { echo "devcycle: guards/rules.go missing"; exit 1; }
+test -f guards/actions.go || { echo "devcycle: guards/actions.go missing"; exit 1; }
+test -f guards/hook/main.go || { echo "devcycle: guards/hook/main.go missing"; exit 1; }
+grep -q "guards/hook" .claude/settings.json || { echo "devcycle: PreToolUse hook not registered"; exit 1; }
+(cd . && go test ./guards/ >/dev/null) || { echo "devcycle: guards package does not pass"; exit 1; }
+(cd . && go vet ./guards/... >/dev/null) || { echo "devcycle: guards/hook does not compile"; exit 1; }
 "$GOR" g devcycle   # idempotent second run
+[ "$(grep -c 'web-e2e:' Makefile)" = 1 ] || { echo "devcycle: web-e2e duplicated"; exit 1; }
 "$GOR" g auth
 "$GOR" g auth-emails
 "$GOR" g design swiss

@@ -1,6 +1,9 @@
 IMAGE ?= {{.AppName}}:latest
 
-.PHONY: dev build test web-test test-all image image-run image-push db-setup db-reset db-migrate db-rollback db-status
+.PHONY: setup dev build test web-test test-all image image-run image-push db-setup db-reset db-migrate db-rollback db-status
+
+setup: ## Prepare the dev environment: .env, packages, database (idempotent)
+	gor setup
 
 dev: ## Run the Go server (Air) and Vite together
 	gor dev

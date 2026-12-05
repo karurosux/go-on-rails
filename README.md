@@ -35,15 +35,16 @@ go install ./cmd/gor
 ```
 
 Check your toolchain with `gor doctor` — it tells you exactly what's
-missing (`sqlc`, `goose`, `air`, `node`/`npm`, optionally Docker) and how
-to install it.
+missing (`sqlc`, `goose`, `air`, `node`/`npm`, optionally Docker) with the
+install command for your platform, and `gor doctor --fix` installs the
+missing tools for you.
 
 ## Quick start
 
 ```bash
 gor new blog
 cd blog
-gor db setup        # starts Postgres via Docker + migrates
+gor setup           # .env, packages, database — idempotent
 gor g resource post title:string body:text published:bool
 gor db migrate
 gor dev             # http://localhost:5173

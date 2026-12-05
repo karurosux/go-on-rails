@@ -1,5 +1,69 @@
 # Changelog
 
+## v0.7.0
+
+- `gor setup`: one idempotent command that prepares the development
+  environment so `gor dev` just works — required tools checked (with a
+  pointer to `gor doctor --fix`), `.env` copied from `.env.example` when
+  missing, `go mod download`, `npm install` when `web/node_modules` is
+  absent, then Docker Postgres + migrations (the `gor db setup` path).
+  Generated Makefiles ship a `make setup` target out of the box, and
+  `gor new`'s next-steps now say `gor setup` instead of `gor db setup`.
+
+- `gor g devcycle` now installs a guard mechanism: a `guards/` package
+  where deterministic rules about changes live as code, enforced at two
+  moments. Result guards (`guards/rules.go` — `Forbid` pattern bans with
+  include/exclude globs, `WalkSources` for custom checks) run as part of
+  `go test ./...`, so `make test-all` goes red on any violation; the set
+  ships empty and grows from corrections. Action guards
+  (`guards/actions.go` — `ProtectPaths`, `ProtectExisting`,
+  `ForbidCommands`, or any custom `Block` func) run BEFORE every file
+  edit or shell command an AI agent attempts, via a PreToolUse hook
+  (`guards/hook`) that `gor g devcycle` registers in
+  `.claude/settings.json`; blocked calls are refused by the harness with
+  the guard's reason. Defaults protect the framework and hook themselves,
+  `.env`, and existing migrations, and refuse destructive commands. The
+  devcycle skill directs every repeated correction into a guard, forbids
+  weakening guards or working around blocks, and now also bans inline
+  narration comments (comments only for inexpressible constraints,
+  directives, and Go doc comments).
+- `gor g devcycle` now scaffolds a web E2E harness (Playwright):
+  `web/playwright.config.ts` targeting the running dev server,
+  `web/e2e/smoke.spec.ts`, a sign-in spec against the seeded e2e account
+  for apps with auth (`scripts/e2e-seed.sh` is now generated for any app
+  with auth, not only mobile ones), a `make web-e2e` target, and
+  `web/.gitignore` entries for Playwright artifacts. The cycle itself is
+  reordered: user-facing changes are proven in the real app first (drive
+  the flow via Playwright MCP, then the E2E suites), and the unit layer
+  (`make test-all`) runs at the end. The `gor-devcycle` skill and the
+  AGENTS.md cycle section teach the new order.
+- `gor doctor --fix`: installs the missing required tools instead of only
+  listing them — package-manager tools via the platform's manager (brew,
+  apt-get, dnf, pacman, apk, winget; sudo where needed), `sqlc`/`goose`/
+  `air` via `go install`, with a re-check afterwards and a PATH hint when
+  `$(go env GOPATH)/bin` is missing from PATH. Install advice everywhere
+  (doctor, and the "missing required tools" errors from `new`/`dev`/`db`/
+  `build`) is now platform-aware instead of brew-only, and those errors
+  point at `gor doctor --fix`. Optional tools (Docker, Flutter) are
+  reported but never auto-installed.
+- `gor skills install` now also delivers the `gor-ste-doc` skill (ASD-STE100
+  Simplified Technical English explainer pages) out of the box, including
+  its `assets/example.html` worked example — the installer now supports
+  directory-based skills with support files, not just a single SKILL.md.
+  STE is also wired into the working documents: `gor-devcycle` plan files
+  and `docs/feature-map.md` entries are written with `gor-ste-doc`'s
+  writing rules (artifact workflow excluded).
+- `gor-devcycle` skill: sizeable-feature plans now carry a per-step
+  `Touches:` list, independent steps can fan out to parallel subagents
+  (worktree-isolated when available; migrations, generators and shared
+  files stay serial, with a full `make test-all` on the integrated tree
+  afterwards), and when the agent runs inside nvim the plan file opens in a
+  host-editor buffer (`nvim --server "$NVIM" --remote`). The deterministic
+  layer is now explicitly scoped while iterating, full before done, with
+  verbatim passing output as evidence. Orchestration now harvests lessons:
+  a correction made in one subagent's work enters every later subagent's
+  brief, and a mistake seen twice becomes a guard before the next step.
+
 ## v0.6.2
 
 - `gor --version` now reports the real module version stamped by

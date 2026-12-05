@@ -152,7 +152,7 @@ func printNextSteps(name string) error {
 Done! Next steps:
 
   cd %s
-  gor db setup    # start Postgres (Docker) and migrate
+  gor setup       # .env, packages, database — idempotent, safe to re-run
   gor dev         # http://localhost:5173
 
 Generate your first resource:

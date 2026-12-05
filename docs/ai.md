@@ -30,8 +30,13 @@ gor skills install             # user-wide: ~/.claude/skills/{gor,gor-plugins}
 gor skills install --project   # ships with the repo: .claude/skills/{gor,gor-plugins}
 ```
 
-Two skills are installed: `gor` (using the CLI in apps) and `gor-plugins`
-(authoring generator plugins).
+The install delivers the whole skill set: `gor` (using the CLI in apps),
+`gor-plugins` (authoring generator plugins), `gor-devcycle` (the
+verification-first development cycle), the design/layout skills
+(`gor-design-swiss`, `gor-layout-tabs`, `gor-layout-dashboard`), and
+`gor-ste-doc` (ASD-STE100 Simplified Technical English explainer pages,
+with its worked-example asset; its writing rules are also what the other
+skills apply to plan files and the feature map).
 
 The skill covers the complete command surface (generators, dependencies
 between them, db/build commands, in-code APIs) and the editing rules.

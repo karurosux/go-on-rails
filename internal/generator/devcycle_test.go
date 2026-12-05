@@ -66,7 +66,8 @@ func TestDevCycleTemplatesRender(t *testing.T) {
 		data := struct {
 			AppName   string
 			HasMobile bool
-		}{AppName: "sample", HasMobile: hasMobile}
+			HasAuth   bool
+		}{AppName: "sample", HasMobile: hasMobile, HasAuth: hasMobile}
 
 		out, err := render.File("devcycle/feature-map.md.tmpl", data)
 		if err != nil {
@@ -79,8 +80,14 @@ func TestDevCycleTemplatesRender(t *testing.T) {
 		if hasMobile != strings.Contains(s, "## Mobile app") {
 			t.Fatalf("mobile section presence wrong (mobile=%v)", hasMobile)
 		}
-		if hasMobile != strings.Contains(s, "E2E preconditions") {
-			t.Fatalf("E2E section presence wrong (mobile=%v)", hasMobile)
+		if !strings.Contains(s, "E2E preconditions (make web-e2e") {
+			t.Fatalf("web E2E preconditions missing (mobile=%v):\n%s", hasMobile, s)
+		}
+		if hasMobile != strings.Contains(s, "make mobile-e2e") {
+			t.Fatalf("mobile E2E mention presence wrong (mobile=%v)", hasMobile)
+		}
+		if data.HasAuth != strings.Contains(s, "e2e-seed.sh") {
+			t.Fatalf("seed mention presence wrong (auth=%v)", data.HasAuth)
 		}
 		for _, tmpl := range []string{
 			"devcycle/snippets/makefile.tmpl",
@@ -89,6 +96,49 @@ func TestDevCycleTemplatesRender(t *testing.T) {
 			if _, err := render.File(tmpl, data); err != nil {
 				t.Fatalf("render %s (mobile=%v): %v", tmpl, hasMobile, err)
 			}
+		}
+	}
+
+	guardData := struct{ Module string }{Module: "example.com/sample"}
+	for _, tmpl := range []string{
+		"devcycle/guards/guards.go.tmpl",
+		"devcycle/guards/rules.go.tmpl",
+		"devcycle/guards/guards_test.go.tmpl",
+		"devcycle/guards/actions.go.tmpl",
+		"devcycle/guards/hook-main.go.tmpl",
+	} {
+		if _, err := render.File(tmpl, guardData); err != nil {
+			t.Fatalf("render %s: %v", tmpl, err)
+		}
+	}
+	hook, _ := render.File("devcycle/guards/hook-main.go.tmpl", guardData)
+	if !strings.Contains(string(hook), `"example.com/sample/guards"`) {
+		t.Fatalf("hook main must import the app's guards package:\n%s", hook)
+	}
+
+	for _, hasAuth := range []bool{false, true} {
+		webData := struct {
+			AppName       string
+			HasAuth       bool
+			HasAuthEmails bool
+		}{"sample", hasAuth, hasAuth}
+		for _, tmpl := range []string{
+			"devcycle/web/playwright.config.ts.tmpl",
+			"devcycle/web/smoke.spec.ts.tmpl",
+			"devcycle/web/signin.spec.ts.tmpl",
+			"devcycle/web/makefile-web-e2e.tmpl",
+		} {
+			if _, err := render.File(tmpl, webData); err != nil {
+				t.Fatalf("render %s (auth=%v): %v", tmpl, hasAuth, err)
+			}
+		}
+		mk, _ := render.File("devcycle/web/makefile-web-e2e.tmpl", webData)
+		if hasAuth != strings.Contains(string(mk), "e2e-seed.sh") {
+			t.Fatalf("web-e2e seed step presence wrong (auth=%v):\n%s", hasAuth, mk)
+		}
+		spec, _ := render.File("devcycle/web/signin.spec.ts.tmpl", webData)
+		if !strings.Contains(string(spec), "e2e@sample.test") {
+			t.Fatalf("signin spec missing seeded email:\n%s", spec)
 		}
 	}
 

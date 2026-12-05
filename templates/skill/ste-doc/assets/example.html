@@ -1,0 +1,492 @@
+<title>GradeLab STE Description</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  /* Layout: technical-manual spec sheet — numbered sections, rule lines, mono labels */
+  :root {
+    --bg: #fafaf8;
+    --fg: #1c1e21;
+    --muted: #5b6069;
+    --rule: #d7d6d0;
+    --accent: #0d5c63;
+    --accent-soft: #e3eeef;
+    --panel: #ffffff;
+    --good: #2e7d32;
+    --warn: #b26a00;
+    --bad: #b3261e;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --body: "Inter", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16181b; --fg: #e8e8e4; --muted: #9aa0a8; --rule: #33373c;
+      --accent: #5db8bf; --accent-soft: #1e2f31; --panel: #1d2024;
+      --good: #7bc67e; --warn: #e0a84e; --bad: #e57373;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16181b; --fg: #e8e8e4; --muted: #9aa0a8; --rule: #33373c;
+    --accent: #5db8bf; --accent-soft: #1e2f31; --panel: #1d2024;
+    --good: #7bc67e; --warn: #e0a84e; --bad: #e57373;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.65;
+    margin: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 4rem;
+  }
+  .sheet { max-width: 760px; margin: 0 auto; }
+
+  header.doc {
+    border-bottom: 2px solid var(--fg);
+    padding-block: 2.5rem 1.25rem;
+    margin-bottom: 2.5rem;
+  }
+  .doc-meta {
+    display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem;
+    font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 1.1rem;
+  }
+  .doc-meta b { color: var(--accent); font-weight: 600; }
+  h1 {
+    font-size: clamp(1.9rem, 5vw, 2.6rem);
+    line-height: 1.12; margin: 0 0 0.5rem;
+    font-weight: 700; letter-spacing: -0.02em; text-wrap: balance;
+  }
+  .subtitle { color: var(--muted); margin: 0; max-width: 46ch; }
+
+  section { margin-bottom: 2.6rem; }
+  .sec-head {
+    display: flex; align-items: baseline; gap: 0.9rem;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 0.45rem; margin-bottom: 1rem;
+  }
+  .sec-num {
+    font-family: var(--mono); font-size: 0.8rem; font-weight: 600;
+    color: var(--accent); letter-spacing: 0.04em;
+  }
+  h2 { font-size: 1.05rem; margin: 0; font-weight: 600; letter-spacing: 0.01em; }
+  p { margin: 0 0 0.9rem; max-width: 62ch; }
+  p:last-child { margin-bottom: 0; }
+
+  figure { margin: 1.4rem 0 0.4rem; }
+  figure svg { max-width: 100%; height: auto; display: block; }
+  figcaption {
+    font-family: var(--mono); font-size: 0.72rem; color: var(--muted);
+    letter-spacing: 0.04em; margin-top: 0.6rem;
+  }
+  figcaption b { color: var(--accent); font-weight: 600; }
+  .figwrap { overflow-x: auto; }
+
+  ol.proc { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 0.65rem; }
+  ol.proc li {
+    counter-increment: step;
+    display: grid; grid-template-columns: 2.2rem 1fr; gap: 0.8rem;
+    align-items: start;
+  }
+  ol.proc li::before {
+    content: counter(step);
+    font-family: var(--mono); font-size: 0.78rem; font-weight: 600;
+    color: var(--accent); background: var(--accent-soft);
+    border-radius: 3px; text-align: center; line-height: 1.7rem;
+    height: 1.7rem; margin-top: 0.1rem;
+  }
+  ol.proc li p { margin: 0; }
+
+  .grades { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.4rem 0 0; }
+  .grade {
+    font-family: var(--mono); font-weight: 600; font-size: 0.85rem;
+    border: 1px solid var(--rule); background: var(--panel);
+    border-radius: 3px; padding: 0.35rem 0.7rem;
+    display: inline-flex; gap: 0.55rem; align-items: baseline;
+  }
+  .grade span.letter { color: var(--accent); font-size: 1rem; }
+  .grade span.desc { color: var(--muted); font-weight: 400; font-size: 0.75rem; font-family: var(--body); }
+
+  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+  .tablewrap { overflow-x: auto; }
+  th, td { text-align: left; padding: 0.5rem 0.9rem 0.5rem 0; border-bottom: 1px solid var(--rule); }
+  th {
+    font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--muted); font-weight: 500;
+  }
+  td.num { font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 0.85rem; }
+
+  /* Simulator */
+  .sim {
+    border: 1px solid var(--rule); background: var(--panel);
+    border-radius: 6px; margin-top: 1.4rem;
+    display: grid; grid-template-columns: 1fr 190px; overflow: hidden;
+  }
+  .sim-controls { padding: 1.1rem 1.2rem 1.2rem; min-width: 0; }
+  .sim-title {
+    font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.9rem;
+  }
+  .sim-row {
+    display: grid; grid-template-columns: 6.2rem 1fr 6.5rem;
+    gap: 0.7rem; align-items: center; margin-bottom: 0.45rem;
+  }
+  .sim-row label { font-size: 0.86rem; }
+  .sim-row .w {
+    font-family: var(--mono); font-size: 0.72rem; color: var(--muted);
+    text-align: right; font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; min-width: 0; }
+  .sim-extra {
+    display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; align-items: center;
+    border-top: 1px solid var(--rule); margin-top: 0.9rem; padding-top: 0.9rem;
+    font-size: 0.86rem;
+  }
+  .sim-extra label { display: inline-flex; gap: 0.5rem; align-items: center; }
+  .sim-extra input[type="number"] {
+    width: 4.2rem; font-family: var(--mono); font-size: 0.85rem;
+    background: var(--bg); color: var(--fg);
+    border: 1px solid var(--rule); border-radius: 3px; padding: 0.25rem 0.4rem;
+  }
+  .sim-extra input[type="checkbox"] { accent-color: var(--bad); }
+  .sim-result {
+    background: var(--accent-soft);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 0.3rem; padding: 1rem;
+  }
+  .sim-grade {
+    font-family: var(--mono); font-size: 3.4rem; font-weight: 600;
+    color: var(--accent); line-height: 1;
+  }
+  .sim-score { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sim-why {
+    font-size: 0.74rem; color: var(--muted); text-align: center;
+    min-height: 2.2em; max-width: 150px;
+  }
+  .sim-bar-wrap { margin-top: 1rem; }
+  .sim-bar {
+    display: flex; height: 18px; border-radius: 3px; overflow: hidden;
+    border: 1px solid var(--rule);
+  }
+  .sim-bar div { transition: opacity 0.15s; }
+  .sim-bar-legend {
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 0.65rem; color: var(--muted);
+    margin-top: 0.3rem; letter-spacing: 0.04em;
+  }
+  @media (max-width: 560px) {
+    .sim { grid-template-columns: 1fr; }
+    .sim-result { flex-direction: row; justify-content: flex-start; gap: 1rem; padding: 0.8rem 1.2rem; }
+    .sim-why { text-align: left; max-width: none; }
+    .sim-row { grid-template-columns: 5.4rem 1fr 3.4rem; }
+  }
+
+  .note {
+    border-left: 3px solid var(--accent);
+    background: var(--panel);
+    padding: 0.8rem 1rem;
+    font-size: 0.9rem; color: var(--muted);
+    margin-top: 2.5rem;
+  }
+  .note b { color: var(--fg); font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+
+<div class="sheet">
+  <header class="doc">
+    <div class="doc-meta">
+      <span>Spec <b>ASD-STE100</b></span>
+      <span>Issue 2026-11</span>
+    </div>
+    <h1>GradeLab</h1>
+    <p class="subtitle">A description of the application in Simplified Technical English, with diagrams.</p>
+  </header>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">1</span><h2>Description</h2></div>
+    <p>GradeLab is a software application. The application measures the condition of used telephones. The application gives each telephone a grade.</p>
+    <div class="grades">
+      <div class="grade"><span class="letter">A</span><span class="desc">best condition</span></div>
+      <div class="grade"><span class="letter">B</span><span class="desc">good condition</span></div>
+      <div class="grade"><span class="letter">C</span><span class="desc">used condition</span></div>
+      <div class="grade"><span class="letter">D</span><span class="desc">lowest grade</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">2</span><h2>The users</h2></div>
+    <p>A shop owner makes a shop account in the application. The owner can invite technicians to the shop. A technician examines the telephones.</p>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">3</span><h2>The procedure</h2></div>
+    <ol class="proc">
+      <li><p>The technician puts the data for a telephone into the application. The application makes sure that the IMEI number is correct.</p></li>
+      <li><p>The technician starts an inspection.</p></li>
+      <li><p>The technician does the checks on a checklist. Each check has a PASS result or a FAIL result.</p></li>
+      <li><p>The technician examines the surfaces of the telephone. The technician records the damage to the screen, the back, the frame, and the lens.</p></li>
+      <li><p>The technician makes photographs of the telephone. The application keeps the photographs. The photographs show the condition of the telephone.</p></li>
+      <li><p>The technician writes a signature on the screen. The signature is necessary. Without the signature, the inspection cannot stop.</p></li>
+    </ol>
+
+    <figure>
+      <div class="figwrap">
+      <svg viewBox="0 0 860 190" role="img" aria-label="The inspection goes from telephone data to a draft inspection, then through the signature gate to the complete state, which makes the report. The flow goes in one direction only." style="min-width: 640px; color: var(--fg); font-family: var(--mono);">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <!-- Telephone data -->
+        <rect x="10" y="55" width="130" height="52" rx="4" fill="none" stroke="currentColor"/>
+        <text x="75" y="77" text-anchor="middle" font-size="12" fill="currentColor">TELEPHONE</text>
+        <text x="75" y="94" text-anchor="middle" font-size="12" fill="currentColor">DATA</text>
+        <!-- Draft -->
+        <rect x="205" y="40" width="190" height="82" rx="4" fill="none" stroke="currentColor"/>
+        <text x="300" y="62" text-anchor="middle" font-size="12" fill="currentColor">INSPECTION — DRAFT</text>
+        <text x="300" y="82" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.65">checks · surfaces</text>
+        <text x="300" y="98" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.65">photographs</text>
+        <!-- Signature gate -->
+        <line x1="455" y1="25" x2="455" y2="137" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="455" y="16" text-anchor="middle" font-size="10" fill="var(--accent)">SIGNATURE GATE</text>
+        <!-- Complete -->
+        <rect x="515" y="40" width="160" height="82" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <text x="595" y="68" text-anchor="middle" font-size="12" fill="currentColor">INSPECTION</text>
+        <text x="595" y="88" text-anchor="middle" font-size="12" fill="var(--accent)" font-weight="600">COMPLETE</text>
+        <!-- Report -->
+        <rect x="730" y="55" width="120" height="52" rx="4" fill="none" stroke="currentColor"/>
+        <text x="790" y="77" text-anchor="middle" font-size="12" fill="currentColor">REPORT</text>
+        <text x="790" y="94" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.65">/r/&lt;slug&gt;</text>
+        <!-- Arrows -->
+        <line x1="140" y1="81" x2="200" y2="81" stroke="currentColor" marker-end="url(#arr)"/>
+        <text x="170" y="72" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.7">starts</text>
+        <line x1="395" y1="81" x2="510" y2="81" stroke="currentColor" marker-end="url(#arr)"/>
+        <text x="452" y="155" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.7">with signature only</text>
+        <line x1="455" y1="137" x2="455" y2="148" stroke="none"/>
+        <line x1="675" y1="81" x2="725" y2="81" stroke="currentColor" marker-end="url(#arr)"/>
+        <text x="700" y="72" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.7">makes</text>
+        <!-- One direction note -->
+        <line x1="515" y1="170" x2="395" y2="170" stroke="var(--bad)" stroke-dasharray="3 4" marker-end="url(#arr)" opacity="0.8" color="var(--bad)"/>
+        <text x="455" y="185" text-anchor="middle" font-size="9" fill="var(--bad)">a complete inspection cannot go back to draft</text>
+      </svg>
+      </div>
+      <figcaption><b>Figure 1</b> — The inspection flow. The flow goes in one direction only. Without the signature, the inspection stays in the draft state.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">4</span><h2>The grade calculation</h2></div>
+    <p>The application calculates the grade. The technician does not do the calculation. Each surface has a different effect on the grade. The screen has the largest effect.</p>
+    <p>If the battery condition is less than 80 percent, the grade cannot be more than B. If the battery condition is less than 70 percent, the grade cannot be more than C. If an important part has a FAIL result, the telephone gets the lowest grade.</p>
+    <p>The shop owner can change the grade. The owner must give a reason for the change.</p>
+
+    <figure>
+      <svg viewBox="0 0 700 120" role="img" aria-label="The weights of the surfaces: screen 40, back 20, frame 20, lens 10, bends 10. The total is 100." style="color: var(--fg); font-family: var(--mono);">
+        <rect x="10"  y="40" width="272" height="34" fill="var(--accent)" opacity="0.9"/>
+        <rect x="286" y="40" width="132" height="34" fill="var(--accent)" opacity="0.65"/>
+        <rect x="422" y="40" width="132" height="34" fill="var(--accent)" opacity="0.5"/>
+        <rect x="558" y="40" width="64"  height="34" fill="var(--accent)" opacity="0.35"/>
+        <rect x="626" y="40" width="64"  height="34" fill="var(--accent)" opacity="0.22"/>
+        <text x="146" y="62" text-anchor="middle" font-size="12" fill="var(--bg)" font-weight="600">SCREEN 40</text>
+        <text x="352" y="62" text-anchor="middle" font-size="11" fill="var(--bg)" font-weight="600">BACK 20</text>
+        <text x="488" y="62" text-anchor="middle" font-size="11" fill="var(--bg)" font-weight="600">FRAME 20</text>
+        <text x="590" y="30" text-anchor="middle" font-size="10" fill="currentColor">LENS 10</text>
+        <text x="658" y="94" text-anchor="middle" font-size="10" fill="currentColor">BENDS 10</text>
+        <line x1="590" y1="34" x2="590" y2="40" stroke="currentColor"/>
+        <line x1="658" y1="74" x2="658" y2="84" stroke="currentColor"/>
+        <text x="10" y="100" font-size="10" fill="currentColor" opacity="0.7">0</text>
+        <text x="690" y="100" text-anchor="end" font-size="10" fill="currentColor" opacity="0.7">100 points</text>
+      </svg>
+      <figcaption><b>Figure 2</b> — The weight of each surface in the cosmetic score. The total of the weights is 100 points.</figcaption>
+    </figure>
+
+    <div class="sim">
+      <div class="sim-controls">
+        <div class="sim-title">Interactive — move the controls to see the grade</div>
+        <div class="sim-row">
+          <label for="s-screen">Screen</label>
+          <input type="range" id="s-screen" min="0" max="10" value="1">
+          <span class="w" id="w-screen"></span>
+        </div>
+        <div class="sim-row">
+          <label for="s-back">Back</label>
+          <input type="range" id="s-back" min="0" max="10" value="0">
+          <span class="w" id="w-back"></span>
+        </div>
+        <div class="sim-row">
+          <label for="s-frame">Frame</label>
+          <input type="range" id="s-frame" min="0" max="10" value="2">
+          <span class="w" id="w-frame"></span>
+        </div>
+        <div class="sim-row">
+          <label for="s-lens">Lens</label>
+          <input type="range" id="s-lens" min="0" max="10" value="0">
+          <span class="w" id="w-lens"></span>
+        </div>
+        <div class="sim-row">
+          <label for="s-bends">Bends</label>
+          <input type="range" id="s-bends" min="0" max="10" value="0">
+          <span class="w" id="w-bends"></span>
+        </div>
+        <div class="sim-extra">
+          <label for="s-batt">Battery <input type="number" id="s-batt" min="50" max="100" value="92"> %</label>
+          <label for="s-fail"><input type="checkbox" id="s-fail"> An important part has a FAIL result</label>
+        </div>
+        <div class="sim-bar-wrap">
+          <div class="sim-bar" id="sim-bar" aria-hidden="true"></div>
+          <div class="sim-bar-legend"><span>damage</span><span id="bar-note">points that stay</span></div>
+        </div>
+      </div>
+      <div class="sim-result">
+        <div class="sim-grade" id="out-grade">B</div>
+        <div class="sim-score" id="out-score"></div>
+        <div class="sim-why" id="out-why"></div>
+      </div>
+    </div>
+    <figcaption style="margin-top:0.6rem"><b>Figure 3</b> — A model of the calculation. The damage controls go from 0 (no damage) to 10 (maximum damage). This model shows the rules. It is not the production engine.</figcaption>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">5</span><h2>The report</h2></div>
+    <p>The application makes a report for each inspection. The report has a public link. A person who buys or sells the telephone can see the report. The person does not need an account. The application can also make a PDF document of the report.</p>
+
+    <figure>
+      <div class="figwrap">
+      <svg viewBox="0 0 700 200" role="img" aria-label="The shop data stays inside the shop boundary. Only the report link goes out. A buyer without an account can read the report through the link." style="min-width: 560px; color: var(--fg); font-family: var(--mono);">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <!-- Shop boundary -->
+        <rect x="10" y="20" width="340" height="160" rx="6" fill="none" stroke="currentColor" stroke-dasharray="6 5"/>
+        <text x="24" y="42" font-size="10" fill="currentColor" opacity="0.7">SHOP — account necessary</text>
+        <rect x="30" y="60" width="130" height="44" rx="4" fill="none" stroke="currentColor"/>
+        <text x="95" y="79" text-anchor="middle" font-size="11" fill="currentColor">INSPECTIONS</text>
+        <text x="95" y="95" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.65">photos · signatures</text>
+        <rect x="200" y="60" width="130" height="44" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <text x="265" y="79" text-anchor="middle" font-size="11" fill="currentColor">REPORT</text>
+        <text x="265" y="95" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.65">grade + evidence</text>
+        <line x1="160" y1="82" x2="195" y2="82" stroke="currentColor" marker-end="url(#arr2)"/>
+        <rect x="30" y="125" width="130" height="38" rx="4" fill="none" stroke="currentColor" opacity="0.6"/>
+        <text x="95" y="148" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.7">OWNER · TECHNICIANS</text>
+        <!-- Link out -->
+        <line x1="330" y1="82" x2="520" y2="82" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr2)" color="var(--accent)"/>
+        <text x="428" y="70" text-anchor="middle" font-size="10" fill="var(--accent)">public link /r/&lt;slug&gt;</text>
+        <text x="428" y="100" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.7">read only · no account</text>
+        <!-- Buyer -->
+        <rect x="530" y="55" width="150" height="54" rx="4" fill="none" stroke="currentColor"/>
+        <text x="605" y="78" text-anchor="middle" font-size="11" fill="currentColor">BUYER / SELLER</text>
+        <text x="605" y="96" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.65">no account</text>
+      </svg>
+      </div>
+      <figcaption><b>Figure 4</b> — The report link is the only door out of the shop. All other data stays inside the shop boundary.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">6</span><h2>The limits</h2></div>
+    <p>Each plan has a limit on the number of reports in one month.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Plan</th><th>Reports in one month</th></tr></thead>
+        <tbody>
+          <tr><td>Free plan</td><td class="num">5</td></tr>
+          <tr><td>Shop plan</td><td class="num">200</td></tr>
+          <tr><td>Team plan</td><td class="num">750</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">7</span><h2>The project dictionary</h2></div>
+    <p>ASD-STE100 permits Technical Names when the project defines them. This section defines the Technical Names in this document.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Term</th><th>Category</th><th>Definition</th></tr></thead>
+        <tbody>
+          <tr><td>IMEI</td><td>Technical Name</td><td>The identification number of a telephone.</td></tr>
+          <tr><td>checklist</td><td>Technical Name</td><td>The list of checks in an inspection.</td></tr>
+          <tr><td>grade</td><td>Technical Name</td><td>The letter A, B, C, or D that shows the condition of a telephone.</td></tr>
+          <tr><td>inspection</td><td>Technical Name</td><td>The full examination of one telephone.</td></tr>
+          <tr><td>draft, complete</td><td>Technical Name</td><td>The two states of an inspection.</td></tr>
+          <tr><td>report</td><td>Technical Name</td><td>The document that shows the result of an inspection.</td></tr>
+          <tr><td>link, slug</td><td>Technical Name</td><td>The address of a report page, and its unique part.</td></tr>
+          <tr><td>account, plan</td><td>Technical Name</td><td>The data that identifies a user, and the subscription level of a shop.</td></tr>
+          <tr><td>PDF</td><td>Technical Name</td><td>A document format.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var WEIGHTS = { screen: 40, back: 20, frame: 20, lens: 10, bends: 10 };
+  var ids = ["screen", "back", "frame", "lens", "bends"];
+  var $ = function (id) { return document.getElementById(id); };
+
+  function compute() {
+    var lost = {};
+    var score = 100;
+    ids.forEach(function (k) {
+      var d = Number($("s-" + k).value);        // 0..10
+      lost[k] = WEIGHTS[k] * (d / 10);
+      score -= lost[k];
+      $("w-" + k).textContent = "−" + lost[k].toFixed(0) + " / " + WEIGHTS[k];
+    });
+
+    var batt = Number($("s-batt").value);
+    var hardFail = $("s-fail").checked;
+
+    // Simplified thresholds for the demonstration
+    var grade = score >= 90 ? "A" : score >= 75 ? "B" : score >= 55 ? "C" : "D";
+    var why = [];
+
+    if (batt < 70 && (grade === "A" || grade === "B")) { grade = "C"; why.push("battery < 70% → grade C maximum"); }
+    else if (batt < 80 && grade === "A") { grade = "B"; why.push("battery < 80% → grade B maximum"); }
+    if (hardFail) { grade = "D"; why = ["an important part has a FAIL result → grade D"]; }
+
+    $("out-grade").textContent = grade;
+    $("out-score").textContent = "score " + score.toFixed(0) + " / 100";
+    $("out-why").textContent = why.length ? why.join("; ") : "no limit rule applies";
+
+    // Stacked bar: kept part per surface (accent, fading), lost part (bad)
+    var bar = $("sim-bar");
+    bar.innerHTML = "";
+    var totalLost = 0;
+    var ops = { screen: 0.9, back: 0.65, frame: 0.5, lens: 0.35, bends: 0.22 };
+    ids.forEach(function (k) {
+      totalLost += lost[k];
+      var keep = WEIGHTS[k] - lost[k];
+      if (keep > 0) {
+        var seg = document.createElement("div");
+        seg.style.width = keep + "%";
+        seg.style.background = "var(--accent)";
+        seg.style.opacity = ops[k];
+        seg.title = k + ": " + keep.toFixed(0) + " points stay";
+        bar.appendChild(seg);
+      }
+    });
+    if (totalLost > 0) {
+      var lostSeg = document.createElement("div");
+      lostSeg.style.width = totalLost + "%";
+      lostSeg.style.background = "var(--bad)";
+      lostSeg.style.opacity = 0.55;
+      lostSeg.title = "damage: −" + totalLost.toFixed(0) + " points";
+      bar.appendChild(lostSeg);
+    }
+    $("bar-note").textContent = score.toFixed(0) + " points stay";
+  }
+
+  ids.forEach(function (k) { $("s-" + k).addEventListener("input", compute); });
+  $("s-batt").addEventListener("input", compute);
+  $("s-fail").addEventListener("change", compute);
+  compute();
+})();
+</script>

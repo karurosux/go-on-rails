@@ -1,23 +1,32 @@
 ## Verify your changes (the development cycle)
 
-Every change gets verified locally before it is called done — deterministic
-checks first, then the running app for anything user-facing.
+<!-- devcycle-section v2 -->
 
-```bash
-go build ./... && go test ./...   # backend: compile + tests
-(cd web && npx tsc -b)            # web: strict typecheck
-{{- if .HasMobile}}
-make mobile-test                  # mobile: flutter analyze + flutter test
-{{- end}}
-make test-all                     # everything at once
-```
+Every change gets verified locally before it is called done — the running
+app first for anything user-facing, the deterministic unit layer last.
 
-- Changed web UI? Drive the affected route in a browser against `gor dev`
-  (routes in `docs/feature-map.md`).
+- Changed web UI? Drive the affected route against `gor dev` (Playwright
+  MCP browser tools, or a real browser; routes in `docs/feature-map.md`),
+  then run the Playwright suite: `make web-e2e`. A touched flow without a
+  spec gets one in `web/e2e/` in the same change.
 {{- if .HasMobile}}
 - Changed a mobile screen or flow? Run the app on a simulator and drive the
   flow (`docs/feature-map.md` says how to reach every feature).
 {{- end}}
-- Corrected twice for the same mistake? Turn the correction into a
-  deterministic check (lint rule, analyzer option, test) instead of more
-  prose here.
+- Finish with the unit layer (guards in `guards/` run as part of it):
+
+```bash
+go build ./... && go test ./...   # backend: compile + tests + guards
+(cd web && npx tsc -b)            # web: strict typecheck
+{{- if .HasMobile}}
+make mobile-test                  # mobile: flutter analyze + flutter test
+{{- end}}
+make test-all                     # everything at once — the "done" gate
+```
+- Corrected twice for the same mistake? Turn the correction into a guard
+  in `guards/rules.go` — code that bans the pattern, enforced by every
+  `go test ./...` — instead of more prose here. Never weaken a guard to
+  get green.
+- No inline narration comments — they restate code, drift, and mislead the
+  next reader (human or agent). Comments only for constraints the code
+  cannot express, directives, and Go doc comments on exported identifiers.

@@ -2,8 +2,10 @@ package cmd
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -33,6 +35,8 @@ func init() {
 				base = filepath.Join(home, ".claude", "skills")
 			}
 
+			// A source is either a single SKILL.md or a directory holding
+			// SKILL.md plus support files (assets, references).
 			skills := []struct{ source, name string }{
 				{"skill/SKILL.md", "gor"},
 				{"skill/PLUGIN_SKILL.md", "gor-plugins"},
@@ -40,21 +44,46 @@ func init() {
 				{"skill/LAYOUT_TABS_SKILL.md", "gor-layout-tabs"},
 				{"skill/LAYOUT_DASHBOARD_SKILL.md", "gor-layout-dashboard"},
 				{"skill/DEVCYCLE_SKILL.md", "gor-devcycle"},
+				{"skill/ste-doc", "gor-ste-doc"},
 			}
 			for _, s := range skills {
-				content, err := templates.FS.ReadFile(s.source)
+				dir := filepath.Join(base, s.name)
+				info, err := fs.Stat(templates.FS, s.source)
 				if err != nil {
 					return err
 				}
-				dir := filepath.Join(base, s.name)
-				if err := os.MkdirAll(dir, 0o755); err != nil {
-					return err
+				if info.IsDir() {
+					err := fs.WalkDir(templates.FS, s.source, func(p string, d fs.DirEntry, err error) error {
+						if err != nil || d.IsDir() {
+							return err
+						}
+						content, err := templates.FS.ReadFile(p)
+						if err != nil {
+							return err
+						}
+						rel := strings.TrimPrefix(p, s.source+"/")
+						dest := filepath.Join(dir, filepath.FromSlash(rel))
+						if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+							return err
+						}
+						return os.WriteFile(dest, content, 0o644)
+					})
+					if err != nil {
+						return err
+					}
+				} else {
+					content, err := templates.FS.ReadFile(s.source)
+					if err != nil {
+						return err
+					}
+					if err := os.MkdirAll(dir, 0o755); err != nil {
+						return err
+					}
+					if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), content, 0o644); err != nil {
+						return err
+					}
 				}
-				path := filepath.Join(dir, "SKILL.md")
-				if err := os.WriteFile(path, content, 0o644); err != nil {
-					return err
-				}
-				fmt.Printf("Installed skill %q at %s\n", s.name, path)
+				fmt.Printf("Installed skill %q at %s\n", s.name, filepath.Join(dir, "SKILL.md"))
 			}
 			fmt.Println("\nAI agents with skill support (e.g. Claude Code) can now use gor's")
 			fmt.Println("generators and author gor plugins. Re-run after upgrading gor.")

@@ -1,0 +1,22 @@
+package guards
+
+import "testing"
+
+// TestGuards runs every guard in All against the app tree. A violation is
+// a failing test, so `go test ./...` (and make test-all) enforce the guard
+// set on every change. Never delete or weaken a guard to get green.
+func TestGuards(t *testing.T) {
+	root, err := Root()
+	if err != nil {
+		t.Fatalf("finding app root: %v", err)
+	}
+	for _, g := range All {
+		vs, err := g.Check(root)
+		if err != nil {
+			t.Fatalf("guard %s errored: %v", g.Name, err)
+		}
+		for _, v := range vs {
+			t.Errorf("[%s] %s:%d: %s\n        rule: %s", g.Name, v.File, v.Line, v.Text, g.Why)
+		}
+	}
+}
